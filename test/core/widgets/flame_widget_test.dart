@@ -58,8 +58,8 @@ double _tierScale(WidgetTester tester) {
   return outer.transform.getColumn(0).length;
 }
 
-/// Belirli bir boyuttaki `Container`ın düz rengi (varsa) — çekirdek ve
-/// kıvılcımlar `color:` ile boyanıyor, gövde/hâle/kor yatağı gradyanla.
+/// Belirli bir boyuttaki `Container`ın düz rengi (varsa) — çekirdek
+/// `color:` ile boyanıyor, gövde/hâle/kor yatağı gradyanla.
 /// Boyut anahtarı olarak kullanılıyor çünkü prod kodda `Key` yok ve
 /// eklemeye gerek yok — her parçanın sabit, birbirinden farklı bir boyutu
 /// var.
@@ -150,20 +150,17 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
-  testWidgets('seans yoğunluğu çekirdek ve kıvılcım kanallarını gerçekten değiştiriyor',
+  testWidgets('seans yoğunluğu çekirdek kanalını gerçekten değiştiriyor',
       (WidgetTester tester) async {
     // Test 2 yalnızca boyutun DEĞİŞMEDİĞİNİ kanıtlıyor; bu test yoğunluğun
     // başka bir şeyi gerçekten değiştirdiğini kanıtlıyor — aksi halde
     // `intensity` sessizce yok sayılsa bile tüm paket yeşil kalırdı.
     await _pump(tester, tier: k6, intensity: 0);
     final double coreAt0 = _flatColorAlphaOfSize(tester, 18, 46)!;
-    final double sparkAt0 = _flatColorAlphaOfSize(tester, 3.5, 3.5)!;
 
     await _pump(tester, tier: k6, intensity: 1);
     final double coreAt1 = _flatColorAlphaOfSize(tester, 18, 46)!;
-    final double sparkAt1 = _flatColorAlphaOfSize(tester, 3.5, 3.5)!;
 
     expect(coreAt1, greaterThan(coreAt0));
-    expect(sparkAt1, greaterThan(sparkAt0));
   });
 }

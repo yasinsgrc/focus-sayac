@@ -60,7 +60,7 @@ class BadgesScreen extends ConsumerWidget {
                 decoration: BoxDecoration(
                   shape: BoxShape.circle,
                   gradient: RadialGradient(
-                    colors: <Color>[colors.mint.withValues(alpha: 0.24), Colors.transparent],
+                    colors: <Color>[colors.ember.withValues(alpha: 0.14), Colors.transparent],
                     stops: const <double>[0, 0.62],
                   ),
                 ),

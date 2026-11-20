@@ -258,26 +258,6 @@ class _FlameShape extends StatelessWidget {
               ),
             ),
           ),
-          // Kıvılcımlar deterministik konumda: rastgelelik kare kare zıplama
-          // yaratır ve widget testini kararsızlaştırırdı.
-          for (int i = 0; i < tier.sparkCount; i++)
-            Positioned(
-              bottom: 74.0 + i * 7,
-              left: 22.0 + (i.isEven ? -13 : 13) + i * 1.5,
-              child: IgnorePointer(
-                child: Container(
-                  width: 3.5,
-                  height: 3.5,
-                  decoration: BoxDecoration(
-                    shape: BoxShape.circle,
-                    // `.clamp` yok: `intensity` `build()`'in başında zaten
-                    // [0,1]'e sıkıştırılıyor, bu ifade o yüzden hep
-                    // [0.35, 0.80] aralığında — ek clamp hiç tetiklenmez.
-                    color: const Color(0xFFFFD79A).withValues(alpha: 0.35 + 0.45 * intensity),
-                  ),
-                ),
-              ),
-            ),
         ],
       ),
     );
