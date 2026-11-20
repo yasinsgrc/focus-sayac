@@ -34,9 +34,17 @@ void main() {
       expect(dativeSuffix('Bütünleme'), "'ye");
     });
 
-    test('ünlüsüz kısaltmalar ince ek alıyor', () {
-      expect(dativeSuffix('KPSS'), "'e");
-      expect(dativeSuffix('DGS'), "'e");
+    test('harf harf okunan kısaltmalar kaynaştırmalı ek alıyor', () {
+      expect(dativeSuffix('YKS'), "'ye"); // ye-ke-se
+      expect(dativeSuffix('KPSS'), "'ye");
+      expect(dativeSuffix('LGS'), "'ye");
+      expect(dativeSuffix('TYT'), "'ye");
+      expect(dativeSuffix('AYT'), "'ye"); // a-ye-te
+      expect(dativeSuffix('DGS'), "'ye");
+    });
+
+    test('sözcük gibi okunan kısaltmalar ünlü uyumuna uyuyor', () {
+      expect(dativeSuffix('ALES'), "'e");
     });
 
     test('büyük I ve İ Türkçe kurallarıyla okunuyor', () {

@@ -50,7 +50,7 @@ const _Reading _million = _Reading(front: false, endsWithVowel: false); // milyo
 const _Reading _zero = _Reading(front: false, endsWithVowel: false); // sıfır
 
 /// [word]'e eklenecek kesme işaretli yönelme eki: `2027` → `'ye`,
-/// `100` → `'e`, `Deneme` → `'ye`, `KPSS` → `'e`.
+/// `100` → `'e`, `Deneme` → `'ye`, `KPSS` → `'ye`, `ALES` → `'e`.
 ///
 /// Sözcük rakamla bitiyorsa ek, sayının **okunuşuna** göre seçilir (özel ad
 /// + sayı kalıbı: `YKS 2027`). Aksi hâlde son ünlünün kalınlık/incelik
@@ -85,7 +85,14 @@ _Reading _numberReading(String digits) {
   return _tensReadings[int.parse(trimmed[trimmed.length - 2])]!;
 }
 
+/// Ünlü içerdiği hâlde harf harf okunan sınav kısaltmaları (`a-ye-te`).
+/// `ALES`, `TIP` gibi sözcük gibi okunanlar burada yok.
+const Set<String> _spelledAcronyms = <String>{'AYT'};
+
 _Reading _wordReading(String word) {
+  if (_spelledAcronyms.contains(word)) {
+    return const _Reading(front: true, endsWithVowel: true);
+  }
   final String lowered = _toTurkishLowerCase(word);
   for (int i = lowered.length - 1; i >= 0; i--) {
     final String char = lowered[i];
@@ -94,9 +101,9 @@ _Reading _wordReading(String word) {
       return _Reading(front: front, endsWithVowel: i == lowered.length - 1);
     }
   }
-  // Hiç ünlü yok (kısaltmalar: `KPSS`, `DGS`) — harflerin kendi okunuşu
-  // ince biter (`ke-pe-se-se`, `de-ge-se`), ince ek doğru olan.
-  return const _Reading(front: true, endsWithVowel: false);
+  // Hiç ünlü yok (kısaltmalar: `KPSS`, `DGS`) — harf harf okunur, son harfin
+  // adı ünlüyle biter (`ke-pe-se-se`, `de-ge-se`): kaynaştırmalı ince ek.
+  return const _Reading(front: true, endsWithVowel: true);
 }
 
 /// Dart'ın `toLowerCase()`i `I`yi `i`ye çevirir; Türkçede karşılığı `ı`.
