@@ -13,7 +13,6 @@ class FlameTier {
     required this.thresholdHours,
     required this.scale,
     required this.emberBase,
-    required this.sparkCount,
     required this.haloOpacity,
   });
 
@@ -29,9 +28,6 @@ class FlameTier {
 
   /// Alevin altında kor yatağı çizilir mi.
   final bool emberBase;
-
-  /// Alevin üstünde yükselen kıvılcım parçacığı sayısı.
-  final int sparkCount;
 
   /// Alevin arkasındaki hâlenin opaklığı; 0 ise hâle çizilmez.
   final double haloOpacity;
@@ -64,16 +60,16 @@ class FlameTier {
 /// Aralıklar erken sık, geç seyrek: ilk 10 saatte dört kademe (yeni kullanıcı
 /// hemen ilerleme görür), 100 saatten sonra üç kademe (eksen tükenmez).
 const List<FlameTier> kFlameTierLadder = <FlameTier>[
-  FlameTier(index: 1, thresholdHours: 0, scale: 0.35, emberBase: false, sparkCount: 0, haloOpacity: 0),
-  FlameTier(index: 2, thresholdHours: 1, scale: 0.42, emberBase: false, sparkCount: 0, haloOpacity: 0),
-  FlameTier(index: 3, thresholdHours: 3, scale: 0.50, emberBase: false, sparkCount: 0, haloOpacity: 0),
-  FlameTier(index: 4, thresholdHours: 10, scale: 0.58, emberBase: true, sparkCount: 0, haloOpacity: 0),
-  FlameTier(index: 5, thresholdHours: 25, scale: 0.65, emberBase: true, sparkCount: 0, haloOpacity: 0),
-  FlameTier(index: 6, thresholdHours: 50, scale: 0.72, emberBase: true, sparkCount: 2, haloOpacity: 0),
-  FlameTier(index: 7, thresholdHours: 100, scale: 0.80, emberBase: true, sparkCount: 3, haloOpacity: 0),
-  FlameTier(index: 8, thresholdHours: 175, scale: 0.87, emberBase: true, sparkCount: 3, haloOpacity: 0.18),
-  FlameTier(index: 9, thresholdHours: 250, scale: 0.94, emberBase: true, sparkCount: 4, haloOpacity: 0.26),
-  FlameTier(index: 10, thresholdHours: 400, scale: 1.00, emberBase: true, sparkCount: 5, haloOpacity: 0.34),
+  FlameTier(index: 1, thresholdHours: 0, scale: 0.35, emberBase: false, haloOpacity: 0),
+  FlameTier(index: 2, thresholdHours: 1, scale: 0.42, emberBase: false, haloOpacity: 0),
+  FlameTier(index: 3, thresholdHours: 3, scale: 0.50, emberBase: false, haloOpacity: 0),
+  FlameTier(index: 4, thresholdHours: 10, scale: 0.58, emberBase: true, haloOpacity: 0),
+  FlameTier(index: 5, thresholdHours: 25, scale: 0.65, emberBase: true, haloOpacity: 0),
+  FlameTier(index: 6, thresholdHours: 50, scale: 0.72, emberBase: true, haloOpacity: 0),
+  FlameTier(index: 7, thresholdHours: 100, scale: 0.80, emberBase: true, haloOpacity: 0),
+  FlameTier(index: 8, thresholdHours: 175, scale: 0.87, emberBase: true, haloOpacity: 0.18),
+  FlameTier(index: 9, thresholdHours: 250, scale: 0.94, emberBase: true, haloOpacity: 0.26),
+  FlameTier(index: 10, thresholdHours: 400, scale: 1.00, emberBase: true, haloOpacity: 0.34),
 ];
 
 /// Bir anın kademe durumu — kart, odak ekranı ve widget aynı nesneyi okur.

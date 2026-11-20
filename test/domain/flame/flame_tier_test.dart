@@ -42,8 +42,8 @@ void main() {
     });
 
     test('görsel yükseliş asla geri gitmiyor', () {
-      // emberBase bir kez açıldıktan sonra kapanmıyor; sparkCount ve
-      // haloOpacity hiç azalmıyor. Doc yorumlarının verdiği söz bu — burada
+      // emberBase bir kez açıldıktan sonra kapanmıyor; haloOpacity
+      // hiç azalmıyor. Doc yorumlarının verdiği söz bu — burada
       // çivileniyor ki ilerideki bir eşik düzenlemesi süsü sessizce geri almasın.
       for (int i = 1; i < kFlameTierLadder.length; i++) {
         final FlameTier prev = kFlameTierLadder[i - 1];
@@ -51,11 +51,6 @@ void main() {
         if (prev.emberBase) {
           expect(curr.emberBase, isTrue, reason: 'K${curr.index} emberBase geri gitti');
         }
-        expect(
-          curr.sparkCount,
-          greaterThanOrEqualTo(prev.sparkCount),
-          reason: 'K${curr.index} sparkCount K${prev.index}den az',
-        );
         expect(
           curr.haloOpacity,
           greaterThanOrEqualTo(prev.haloOpacity),

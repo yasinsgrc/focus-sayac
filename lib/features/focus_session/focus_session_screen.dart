@@ -25,6 +25,8 @@ import '../../domain/pomodoro/pomodoro_stats_providers.dart';
 import '../../domain/settings/settings_providers.dart';
 import '../../domain/story_card/story_card_text.dart';
 import '../../l10n/gen/app_localizations.dart';
+import '../../services/ads/ad_service.dart';
+import '../../services/storage/app_database.dart';
 import '../badges/badges_screen.dart';
 import 'widgets/flame_tier_celebration_dialog.dart';
 import 'widgets/session_ring_painter.dart';
@@ -339,6 +341,13 @@ void _confirmCancel(BuildContext context, WidgetRef ref, PomodoroPhase phase) {
   );
 }
 
+/// `AdService.canRequestAds()` — premium değişince yeniden sorulsun diye
+/// ayarları da izliyor.
+final FutureProvider<bool> _canRequestAdsProvider = FutureProvider.autoDispose<bool>((Ref ref) {
+  ref.watch(appSettingsProvider.select((AsyncValue<AppSettingsTableData> s) => s.value?.isPremium));
+  return ref.watch(adServiceProvider).canRequestAds();
+});
+
 /// Ekran 03 — prototip satır 137-180.
 class _FocusBody extends ConsumerWidget {
   const _FocusBody({
@@ -384,6 +393,9 @@ class _FocusBody extends ConsumerWidget {
       (true, true) => l10n.focusHintRunning,
       (true, false) => l10n.focusHintRunningNoNotification,
     };
+    // "reklam gizli" = "şu an reklam gösterilebilirdi ama odakta göstermiyoruz".
+    // Premium/onaysız kullanıcıda reklam zaten istenmiyor; söylenecek bir şey yok.
+    final bool showAdHidden = ref.watch(_canRequestAdsProvider).value ?? false;
 
     return _ScrollableBody(
         child: Column(
@@ -406,15 +418,16 @@ class _FocusBody extends ConsumerWidget {
                     ],
                   ),
                 ),
-                Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: <Widget>[
-                    Icon(AppIconsRegular.eyeSlash, size: 14, color: colors.neutral600),
-                    const SizedBox(width: 6),
-                    Text(l10n.focusAdHidden,
-                        style: AppTypography.body(fontSize: AppTextSize.sm, color: colors.neutral600)),
-                  ],
-                ),
+                if (showAdHidden)
+                  Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: <Widget>[
+                      Icon(AppIconsRegular.eyeSlash, size: 14, color: colors.neutral600),
+                      const SizedBox(width: 6),
+                      Text(l10n.focusAdHidden,
+                          style: AppTypography.body(fontSize: AppTextSize.sm, color: colors.neutral600)),
+                    ],
+                  ),
               ],
             ),
             const SizedBox(height: 30),

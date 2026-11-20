@@ -32,8 +32,8 @@ class StreakCelebration extends SessionCelebration {
 /// Meşale kademesinin atlaması (`kFlameTierLadder`). [tier] **yeni** kademedir;
 /// dialog alevi tam o kademede çiziyor, yani kutlamanın görseli ödülün kendisi.
 ///
-/// Eşik sayısı değil kademenin kendisi taşınıyor: çizim `scale`, `emberBase`,
-/// `sparkCount` ve `haloOpacity`yi de istiyor ve merdiven `const`, yani aynı
+/// Eşik sayısı değil kademenin kendisi taşınıyor: çizim `scale`, `emberBase` ve
+/// `haloOpacity`yi de istiyor ve merdiven `const`, yani aynı
 /// kademe her zaman aynı nesne (`FlameTierStatus`in `==` gerekçesiyle aynı).
 class FlameTierCelebration extends SessionCelebration {
   const FlameTierCelebration({required this.tier});

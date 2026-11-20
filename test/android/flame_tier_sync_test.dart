@@ -14,7 +14,7 @@ void main() {
   const String kotlinPath =
       'android/app/src/main/kotlin/com/app/odaq/widget/FlameTierLadder.kt';
 
-  /// `FlameTier(index = 6, thresholdHours = 50, scale = 0.72f, emberBase = true, sparkCount = 2, haloOpacity = 0.0f)`
+  /// `FlameTier(index = 6, thresholdHours = 50, scale = 0.72f, emberBase = true, haloOpacity = 0.0f)`
   /// satırlarını okur. Biçim değişirse test düşer — bu kasıtlı: satır düzeni
   /// sözleşmenin parçası.
   List<Map<String, String>> readKotlinLadder() {
@@ -30,7 +30,6 @@ void main() {
       r'thresholdHours\s*=\s*(\d+),\s*'
       r'scale\s*=\s*([\d.]+)f,\s*'
       r'emberBase\s*=\s*(true|false),\s*'
-      r'sparkCount\s*=\s*(\d+),\s*'
       r'haloOpacity\s*=\s*([\d.]+)f\s*\)',
     );
 
@@ -41,8 +40,7 @@ void main() {
           'thresholdHours': m.group(2)!,
           'scale': m.group(3)!,
           'emberBase': m.group(4)!,
-          'sparkCount': m.group(5)!,
-          'haloOpacity': m.group(6)!,
+          'haloOpacity': m.group(5)!,
         },
     ];
   }
@@ -67,8 +65,6 @@ void main() {
           reason: 'K${dart.index} ölçeği sapmış');
       expect(kt['emberBase'] == 'true', dart.emberBase,
           reason: 'K${dart.index} kor yatağı sapmış');
-      expect(int.parse(kt['sparkCount']!), dart.sparkCount,
-          reason: 'K${dart.index} kıvılcım sayısı sapmış');
       expect(double.parse(kt['haloOpacity']!), closeTo(dart.haloOpacity, 1e-6),
           reason: 'K${dart.index} hâle opaklığı sapmış');
     }

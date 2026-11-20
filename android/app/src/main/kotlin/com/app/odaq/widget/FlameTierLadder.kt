@@ -16,7 +16,6 @@ data class FlameTier(
     val thresholdHours: Int,
     val scale: Float,
     val emberBase: Boolean,
-    val sparkCount: Int,
     val haloOpacity: Float,
 )
 
@@ -34,16 +33,16 @@ data class FlameTierStatus(
 object FlameTierLadder {
 
     val TIERS: List<FlameTier> = listOf(
-        FlameTier(index = 1, thresholdHours = 0, scale = 0.35f, emberBase = false, sparkCount = 0, haloOpacity = 0.0f),
-        FlameTier(index = 2, thresholdHours = 1, scale = 0.42f, emberBase = false, sparkCount = 0, haloOpacity = 0.0f),
-        FlameTier(index = 3, thresholdHours = 3, scale = 0.50f, emberBase = false, sparkCount = 0, haloOpacity = 0.0f),
-        FlameTier(index = 4, thresholdHours = 10, scale = 0.58f, emberBase = true, sparkCount = 0, haloOpacity = 0.0f),
-        FlameTier(index = 5, thresholdHours = 25, scale = 0.65f, emberBase = true, sparkCount = 0, haloOpacity = 0.0f),
-        FlameTier(index = 6, thresholdHours = 50, scale = 0.72f, emberBase = true, sparkCount = 2, haloOpacity = 0.0f),
-        FlameTier(index = 7, thresholdHours = 100, scale = 0.80f, emberBase = true, sparkCount = 3, haloOpacity = 0.0f),
-        FlameTier(index = 8, thresholdHours = 175, scale = 0.87f, emberBase = true, sparkCount = 3, haloOpacity = 0.18f),
-        FlameTier(index = 9, thresholdHours = 250, scale = 0.94f, emberBase = true, sparkCount = 4, haloOpacity = 0.26f),
-        FlameTier(index = 10, thresholdHours = 400, scale = 1.0f, emberBase = true, sparkCount = 5, haloOpacity = 0.34f),
+        FlameTier(index = 1, thresholdHours = 0, scale = 0.35f, emberBase = false, haloOpacity = 0.0f),
+        FlameTier(index = 2, thresholdHours = 1, scale = 0.42f, emberBase = false, haloOpacity = 0.0f),
+        FlameTier(index = 3, thresholdHours = 3, scale = 0.50f, emberBase = false, haloOpacity = 0.0f),
+        FlameTier(index = 4, thresholdHours = 10, scale = 0.58f, emberBase = true, haloOpacity = 0.0f),
+        FlameTier(index = 5, thresholdHours = 25, scale = 0.65f, emberBase = true, haloOpacity = 0.0f),
+        FlameTier(index = 6, thresholdHours = 50, scale = 0.72f, emberBase = true, haloOpacity = 0.0f),
+        FlameTier(index = 7, thresholdHours = 100, scale = 0.80f, emberBase = true, haloOpacity = 0.0f),
+        FlameTier(index = 8, thresholdHours = 175, scale = 0.87f, emberBase = true, haloOpacity = 0.18f),
+        FlameTier(index = 9, thresholdHours = 250, scale = 0.94f, emberBase = true, haloOpacity = 0.26f),
+        FlameTier(index = 10, thresholdHours = 400, scale = 1.0f, emberBase = true, haloOpacity = 0.34f),
     )
 
     /** Kademe adlari - ARB'deki flameTier{N}Name ile birebir ayni kelimeler. */

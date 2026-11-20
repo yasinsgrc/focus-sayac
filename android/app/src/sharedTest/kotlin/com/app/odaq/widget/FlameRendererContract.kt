@@ -91,8 +91,7 @@ object FlameRendererContract {
         }
 
         // 4. Hale: govdenin yaninda, merkezden 0.7*bodyWidth uzakta ve halenin
-        // merkez yuksekliginde. Kivilcimlar govdenin ust yarisinda, bu satira
-        // inmiyorlar - yani buradaki tek cizim hale.
+        // merkez yuksekliginde. Buradaki tek cizim hale.
         val haloAlpha = alphaAt(
             bitmap,
             centerX + (bodyWidth * 0.7f).toInt(),
@@ -104,11 +103,10 @@ object FlameRendererContract {
             assertEquals("$label halesiz olmali", 0, haloAlpha)
         }
 
-        // 5. Kivilcim: govdenin disindaki seritte KAC tane ayri kivilcim
-        // gorunuyor. Konumdan bagimsiz - formule degil merdivenin sozune
-        // ("K6'dan sonra kivilcimlar") bagli iddia.
+        // 5. Kivilcim yok: Dart tarafiyla hizali, hicbir kademede govdenin
+        // disindaki seritte nokta cizilmiyor.
         val sparks = countSparkBlobs(bitmap, centerX, bodyWidth)
-        assertEquals("$label kivilcim sayisi", tier.sparkCount, sparks)
+        assertEquals("$label kivilcim olmamali", 0, sparks)
     }
 
     /**

@@ -353,6 +353,42 @@ void main() {
     await _disposeTree(tester);
   });
 
+  // "reklam gizli" = "reklam gösterilebilirdi ama odakta göstermiyoruz".
+  // Reklam zaten istenemiyorsa (premium / onay yok) etiket ağaca hiç girmiyor.
+  group('"reklam gizli" etiketi', () {
+    Future<void> pumpWith(WidgetTester tester, AdService adService) => _pumpFocusSession(
+          tester,
+          adService: adService,
+          phase: PomodoroPhase.focusRunning(
+            sessionId: 1,
+            examId: null,
+            startedAtUtc: DateTime.now().toUtc(),
+            plannedDurationSec: 25 * 60,
+            cyclePosition: 1,
+          ),
+        );
+
+    Finder adHidden() => find.text('reklam gizli', skipOffstage: false);
+
+    testWidgets('premium iken yok', (WidgetTester tester) async {
+      await pumpWith(tester, RecordingAdService(isPremium: true));
+      expect(adHidden(), findsNothing);
+      await _disposeTree(tester);
+    });
+
+    testWidgets('canRequestAds false iken (onay yok) yok', (WidgetTester tester) async {
+      await pumpWith(tester, RecordingAdService(consentAllowsAds: false));
+      expect(adHidden(), findsNothing);
+      await _disposeTree(tester);
+    });
+
+    testWidgets('canRequestAds true iken var', (WidgetTester tester) async {
+      await pumpWith(tester, RecordingAdService());
+      expect(adHidden(), findsOneWidget);
+      await _disposeTree(tester);
+    });
+  });
+
   // SPEC.md §6 kural 5: "`RepaintBoundary` ile meşale/halkayı ayır". İki sınır
   // var — dıştaki alevi 72px sayaç metninden ayırıyor (yoksa `Transform`un
   // kare başına `markNeedsPaint`i saati de yeniden çizdiriyordu), içteki
