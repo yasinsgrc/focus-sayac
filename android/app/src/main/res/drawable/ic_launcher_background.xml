@@ -1,28 +1,26 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!--
-  Adaptive icon'un zemin katmani. Gorsel Kimlik 02: "Adaptive zemin icin ember
-  radyal gradyan secildi: koyu temayla surekli, alevin isigini simgeye
-  tasiyor."
+  Adaptive icon'un zemin katmani - "Gece karosu" (2026-11-21): lila -> mavi
+  dikey gradyan, ust-ortada acik isima. Alev silueti ve amber cekirdek
+  foreground katmaninda.
 
-  Gradyan rengi `focus_ember` (#FFB03A) ile ayni ama alfasi degisken oldugu
-  icin burada duz hex yaziliyor - `<gradient>` bir renk kaynagina alfa
-  uygulayamiyor.
+  Renkler duz hex: launcher simgeyi **sistem** temasiyla cozdugu icin
+  niteleyiciye gore cozulen bir tokene (`@color/focus_bg` gibi) baglanirsa
+  acik/koyu modda simge degisir; Play'e yuklenen 512x512 ise tek ve statik.
 
-  Zemin de duz hex: `@color/focus_bg`e baglanmisti, ama o token niteleyiciye
-  gore cozuluyor (`values/` acik, `values-night/` koyu) ve launcher simgeyi
-  **sistem** temasiyla cozdugu icin acik modda simge krem zeminli cikiyordu.
-  Play Console'a yuklenen 512x512 tek ve statik bir PNG; cihazdaki simge ondan
-  ayrisamaz, yani bu zemin temadan bagimsiz olmak zorunda. Deger koyu paletin
-  `bg` tokeni (#0B0C14); sapmayi
+  Ayni zemin `tool/generate_app_icon.py` icinde `render_background()` olarak
+  duruyor (TILE_TOP, TILE_BOTTOM, HALO*); eski (pre-API 26) simge ve Play
+  gorseli oradan rasterize ediliyor. Sapmayi
   `test/android/launcher_icon_background_test.dart` yakalar.
-
-  Ayni gradyan `tool/generate_app_icon.py` icinde `render_background()` olarak
-  duruyor; eski (pre-API 26) simge ve Play gorseli oradan rasterize ediliyor.
 -->
 <layer-list xmlns:android="http://schemas.android.com/apk/res/android">
     <item>
         <shape android:shape="rectangle">
-            <solid android:color="#FF0B0C14" />
+            <gradient
+                android:type="linear"
+                android:angle="270"
+                android:startColor="#FF8E7CF7"
+                android:endColor="#FF4F8BF5" />
         </shape>
     </item>
     <item>
@@ -30,10 +28,10 @@
             <gradient
                 android:type="radial"
                 android:centerX="0.5"
-                android:centerY="0.52"
-                android:gradientRadius="62%p"
-                android:startColor="#2EFFB03A"
-                android:endColor="#00FFB03A" />
+                android:centerY="0.40"
+                android:gradientRadius="55%p"
+                android:startColor="#59D7D0FF"
+                android:endColor="#00D7D0FF" />
         </shape>
     </item>
 </layer-list>

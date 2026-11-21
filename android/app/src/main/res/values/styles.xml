@@ -10,6 +10,10 @@
              ortadaki isareti sistem launcher simgesinden (adaptive icon'un
              foreground katmani) aliyor. Eski surumler bu satiri yok sayar. -->
         <item name="android:windowSplashScreenBackground">@color/focus_bg</item>
+        <!-- Gece karosu: foreground'daki alev koyu (#0B0C14); koyu modda
+             zeminle kaybolmasin diye arkasina karonun orta tonu. Duz hex,
+             temadan bagimsiz (adaptive zeminle ayni gerekce). -->
+        <item name="android:windowSplashScreenIconBackgroundColor">#FF6F84F6</item>
     </style>
     <!-- Theme applied to the Android Window as soon as the process has started.
          This theme determines the color of the Android Window while your

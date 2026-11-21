@@ -3,19 +3,16 @@ import 'dart:ui' show Color;
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:focussayac/core/theme/app_colors.dart';
-import 'package:focussayac/domain/widgets/home_widget_snapshot.dart';
 
-/// Launcher simgesinin zemini **temaya bagli olmamali**: Play Console'a tek bir
-/// statik 512x512 PNG yukleniyor, cihazdaki simge ondan ayrisamaz.
+/// Launcher simgesi ("Gece karosu", 2026-11-21) iki kaynaktan cikiyor ve
+/// ikisi ayrisamaz: API 26+ cihazlarda adaptive zemin XML'i, Play Console'a
+/// yuklenen 512x512 ile API 26 oncesi mipmap'lerde ise
+/// `tool/generate_app_icon.py`nin rasterize ettigi zemin. Biri degisip digeri
+/// kalirsa cihazdaki simge magaza gorselinden farkli gorunur.
 ///
-/// Zemin bir kez `@color/focus_bg`e baglanmisti; o token niteleyiciye gore
-/// cozuluyor (`values/` acik, `values-night/` koyu) ve launcher onu **sistem**
-/// temasiyla cozdugu icin acik modda simge krem zeminli cikiyordu - magaza
-/// gorseli ise koyu. Emulatorde (madde 38) goruldu.
-///
-/// Uc kaynak ayni rengi tasimak zorunda: adaptive zemin (API 26+), simge
-/// katmanlarini rasterize eden `tool/generate_app_icon.py` (Play 512 ve API 26
-/// oncesi mipmap'ler oradan cikiyor) ve Dart paletinin koyu `bg` tokeni.
+/// Ayrica zemin **temaya bagli olmamali**: bir kez `@color/focus_bg`e
+/// baglanmisti; launcher onu sistem temasiyla cozdugu icin acik modda simge
+/// krem zeminli cikiyordu (madde 38).
 void main() {
   const String xmlPath =
       'android/app/src/main/res/drawable/ic_launcher_background.xml';
@@ -32,50 +29,56 @@ void main() {
   String body(String path) =>
       read(path).replaceAll(RegExp(r'<!--.*?-->', dotAll: true), '');
 
-  test('adaptive zemin AppColors.dark().bg ile birebir ayni', () {
-    final String xml = body(xmlPath);
+  /// `NAME = (0xRR, 0xGG, 0xBB)` sabitini `RRGGBB` olarak dondurur.
+  String pyRgb(String name) {
+    final RegExpMatch? m = RegExp(
+      '^$name\\s*=\\s*\\(0x([0-9A-Fa-f]{2}),\\s*0x([0-9A-Fa-f]{2}),\\s*0x([0-9A-Fa-f]{2})\\)',
+      multiLine: true,
+    ).firstMatch(read(pyPath));
+    expect(m, isNotNull, reason: '$pyPath icinde $name sabiti bulunamadi');
+    return '${m!.group(1)}${m.group(2)}${m.group(3)}'.toUpperCase();
+  }
 
-    final RegExpMatch? solid =
-        RegExp(r'<solid\s+android:color="(#[0-9A-Fa-f]{8})"').firstMatch(xml);
-    expect(solid, isNotNull, reason: '$xmlPath icinde duz zemin rengi yok');
+  /// XML'deki `n`. `<gradient>` blogunun bir niteligi.
+  String gradientAttr(int n, String attr) {
+    final List<RegExpMatch> blocks =
+        RegExp(r'<gradient\b(.*?)/>', dotAll: true).allMatches(body(xmlPath)).toList();
+    expect(blocks.length, greaterThan(n), reason: '$xmlPath icinde gradyan eksik');
+    final RegExpMatch? m =
+        RegExp('android:$attr="([^"]+)"').firstMatch(blocks[n].group(1)!);
+    expect(m, isNotNull, reason: '$n. gradyanda $attr yok');
+    return m!.group(1)!.toUpperCase();
+  }
 
-    expect(
-      solid!.group(1)!.toUpperCase(),
-      HomeWidgetSnapshot.toHex(AppColors.dark().bg),
-      reason: 'simge zemini Dart paletinin koyu bg tokeninden sapmis',
-    );
+  test('karo gradyani ureteciyle ayni', () {
+    expect(gradientAttr(0, 'startColor'), '#FF${pyRgb('TILE_TOP')}');
+    expect(gradientAttr(0, 'endColor'), '#FF${pyRgb('TILE_BOTTOM')}');
+    expect(gradientAttr(0, 'angle'), '270', reason: 'gradyan ustten alta olmali');
+  });
+
+  test('isima ureteciyle ayni', () {
+    final RegExpMatch? alpha = RegExp(r'^HALO_ALPHA\s*=\s*0x([0-9A-Fa-f]{2})', multiLine: true)
+        .firstMatch(read(pyPath));
+    expect(alpha, isNotNull, reason: '$pyPath icinde HALO_ALPHA yok');
+    expect(gradientAttr(1, 'startColor'), '#${alpha!.group(1)!.toUpperCase()}${pyRgb('HALO')}');
+    expect(gradientAttr(1, 'endColor'), '#00${pyRgb('HALO')}');
   });
 
   test('adaptive zemin temaya bagli bir tokene baglanmiyor', () {
-    // Asil hata buydu: `@color/focus_bg` derlenir, test gecer, ama simge
-    // cihazin sistem temasina gore renk degistirir.
     expect(
       body(xmlPath),
-      isNot(contains('@color/focus_bg')),
+      isNot(contains('@color/')),
       reason: 'simge zemini niteleyiciye gore cozulen bir tokene baglanmis',
     );
   });
 
-  test('simge ureteci ayni zemini kullaniyor', () {
-    final RegExpMatch? bg = RegExp(
-      r'^BG\s*=\s*\(0x([0-9A-Fa-f]{2}),\s*0x([0-9A-Fa-f]{2}),\s*0x([0-9A-Fa-f]{2})\)',
-      multiLine: true,
-    ).firstMatch(read(pyPath));
-    expect(bg, isNotNull, reason: '$pyPath icinde BG sabiti bulunamadi');
-
+  test('alev silueti Dart paletinin koyu bg tokeniyle ayni', () {
     final Color expected = AppColors.dark().bg;
+    String hex(double c) => (c * 255).round().toRadixString(16).padLeft(2, '0');
     expect(
-      <int>[
-        int.parse(bg!.group(1)!, radix: 16),
-        int.parse(bg.group(2)!, radix: 16),
-        int.parse(bg.group(3)!, radix: 16),
-      ],
-      <int>[
-        (expected.r * 255).round(),
-        (expected.g * 255).round(),
-        (expected.b * 255).round(),
-      ],
-      reason: 'Play 512 ureteci simgenin adaptive zemininden ayrismis',
+      pyRgb('BG'),
+      '${hex(expected.r)}${hex(expected.g)}${hex(expected.b)}'.toUpperCase(),
+      reason: 'simge ureteci uygulamanin koyu zemininden ayrismis',
     );
   });
 }

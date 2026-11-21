@@ -17,9 +17,8 @@ FONT KAYNAGI - Space Grotesk depoda YOK, bilerek:
   bir kopyada (zip indirme) 22411a2^ yoktur ve betik `CalledProcessError`
   ile durur. O durumda `git fetch --unshallow` yap.
 
-Simge: duz #0b0c14 zemin, ortada uygulamanin alevi (geometri
-`generate_app_icon.py`den), alfa yok, kose yuvarlama yok, alev kenarlara
-80px'ten fazla yaklasmiyor.
+Simge: `generate_app_icon.play_icon()` (Gece karosu); Play 512 ile ayni
+dosya, alfa yok.
 
 Calistirma:
     python tool/generate_store_assets.py
@@ -148,30 +147,10 @@ def build_captioned(title_font_data: bytes) -> None:
         print(f"  {os.path.relpath(out, ROOT)}  alt bosluk {H - SHOT_Y - tile.height}px")
 
 
-def build_icon(size: int = 512, flame_h: float = 300.0) -> None:
-    """Duz zemin + uygulamanin alevi (govde + cekirdek), SSx cizilip kucultulur."""
-    n = size * SS
-    s = flame_h * SS / icon.FLAME_H
-    img = Image.new("RGBA", (n, n), BG + (255,))
-
-    bx0 = (n - icon.FLAME_W * s) / 2
-    by0 = (n - icon.FLAME_H * s) / 2
-    body_box = (bx0, by0, bx0 + icon.FLAME_W * s, by0 + icon.FLAME_H * s)
-    body_pts = icon._rounded_polygon(body_box, tuple((rx * s, ry * s) for rx, ry in icon.FLAME_RADII))
-    body = icon._vertical_gradient(n, body_box, icon.FLAME_STOPS).convert("RGBA")
-    body.putalpha(icon._polygon_mask(n, body_pts))
-    img.alpha_composite(body)
-
-    cy1 = body_box[3] - icon.CORE_BOTTOM * s
-    cx0 = (n - icon.CORE_W * s) / 2
-    core_box = (cx0, cy1 - icon.CORE_H * s, cx0 + icon.CORE_W * s, cy1)
-    core = Image.new("RGBA", (n, n), icon.CORE_COLOR)
-    core.putalpha(icon._polygon_mask(n, icon._rounded_polygon(
-        core_box, tuple((rx * s, ry * s) for rx, ry in icon.CORE_RADII))))
-    img.alpha_composite(core)
-
+def build_icon() -> None:
+    """Play 512 simgesi; `generate_app_icon.play_icon()` ile birebir ayni."""
     out = os.path.join(ASSETS, "icon_512.png")
-    img.convert("RGB").resize((size, size), Image.LANCZOS).save(out, "PNG", optimize=True)
+    icon.play_icon(512).save(out, "PNG", optimize=True)
     print(f"  {os.path.relpath(out, ROOT)}")
 
 
