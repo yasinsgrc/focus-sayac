@@ -47,14 +47,14 @@ TEXT_FLOOR = int(H * 0.80)  # ASO §6: alt %20'ye metin konmaz
 # sayac her gun degisiyor; iki numara bilerek birbirine baglanmadi.
 DAYS = "132"
 DAYS_LABEL = "GÜN KALDI"
-APP_NAME = "FocusSayaç"
+APP_NAME = "Odaq"
 
 SCREENSHOT = os.path.join(ROOT, "docs", "play", "store", "02_odak.png")
 OUT = os.path.join(ROOT, "docs", "play", "store", "feature_graphic_1024x500.png")
 
-FONT_DISPLAY_BOLD = os.path.join(ROOT, "assets", "fonts", "SpaceGrotesk-700.ttf")
-FONT_DISPLAY = os.path.join(ROOT, "assets", "fonts", "SpaceGrotesk-600.ttf")
-FONT_BODY = os.path.join(ROOT, "assets", "fonts", "Inter-500.ttf")
+FONT_DISPLAY_BOLD = os.path.join(ROOT, "assets", "fonts", "Poppins-700.ttf")
+FONT_DISPLAY = os.path.join(ROOT, "assets", "fonts", "Poppins-600.ttf")
+FONT_BODY = os.path.join(ROOT, "assets", "fonts", "Poppins-500.ttf")
 
 
 def assert_glyphs(font_path: str, text: str) -> None:

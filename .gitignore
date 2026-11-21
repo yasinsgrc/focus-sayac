@@ -63,3 +63,8 @@ app.*.map.json
 # tohumlama betikleri. DECISIONS.md bunun yok sayıldığını varsayıyordu ama kural
 # hiç yazılmamıştı — `git add -A` onlarca MB'lık PNG'yi depoya sokabiliyordu.
 /.verify/
+
+# Yerel/arac dosyalari
+.claude/
+PROJE_INCELEME.md
+skills-lock.json
