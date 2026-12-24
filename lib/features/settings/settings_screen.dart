@@ -215,8 +215,9 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                       icon: AppIconsDuotone.bell,
                       iconColor: colors.accent400,
                       label: l10n.settingsNotifications,
-                      value: _onOff(l10n, settings.notificationsEnabled),
-                      valueColor: _onOffColor(settings.notificationsEnabled, colors),
+                      value: '',
+                      valueColor: colors.neutral500,
+                      toggleValue: settings.notificationsEnabled,
                       onTap: () => _write(
                         AppSettingsTableCompanion(notificationsEnabled: Value<bool>(!settings.notificationsEnabled)),
                       ),
@@ -225,24 +226,27 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                       icon: AppIconsDuotone.speakerHigh,
                       iconColor: colors.accent400,
                       label: l10n.settingsSound,
-                      value: _onOff(l10n, settings.soundEnabled),
-                      valueColor: _onOffColor(settings.soundEnabled, colors),
+                      value: '',
+                      valueColor: colors.neutral500,
+                      toggleValue: settings.soundEnabled,
                       onTap: () => _write(AppSettingsTableCompanion(soundEnabled: Value<bool>(!settings.soundEnabled))),
                     ),
                     _SettingsRow(
                       icon: AppIconsDuotone.vibrate,
                       iconColor: colors.accent400,
                       label: l10n.settingsHaptics,
-                      value: _onOff(l10n, settings.hapticEnabled),
-                      valueColor: _onOffColor(settings.hapticEnabled, colors),
+                      value: '',
+                      valueColor: colors.neutral500,
+                      toggleValue: settings.hapticEnabled,
                       onTap: () => _write(AppSettingsTableCompanion(hapticEnabled: Value<bool>(!settings.hapticEnabled))),
                     ),
                     _SettingsRow(
                       icon: AppIconsDuotone.flame,
                       iconColor: colors.ember,
                       label: l10n.settingsStreakReminder,
-                      value: _onOff(l10n, settings.streakReminderEnabled),
-                      valueColor: _onOffColor(settings.streakReminderEnabled, colors),
+                      value: '',
+                      valueColor: colors.neutral500,
+                      toggleValue: settings.streakReminderEnabled,
                       onTap: () => _write(
                         AppSettingsTableCompanion(streakReminderEnabled: Value<bool>(!settings.streakReminderEnabled)),
                       ),
@@ -253,8 +257,9 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                       icon: AppIconsDuotone.calendarCheck,
                       iconColor: colors.accent400,
                       label: l10n.settingsWeeklySummary,
-                      value: _onOff(l10n, settings.weeklySummaryEnabled),
-                      valueColor: _onOffColor(settings.weeklySummaryEnabled, colors),
+                      value: '',
+                      valueColor: colors.neutral500,
+                      toggleValue: settings.weeklySummaryEnabled,
                       onTap: () => _write(
                         AppSettingsTableCompanion(
                           weeklySummaryEnabled: Value<bool>(!settings.weeklySummaryEnabled),
@@ -372,8 +377,6 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
     );
   }
 
-  static String _onOff(AppLocalizations l10n, bool enabled) => enabled ? l10n.settingsOn : l10n.settingsOff;
-
   /// Tema etiketleri açık/kapalı anahtarlarınkinden ayrı anahtarlar: ikisi de
   /// Türkçede "Açık" diyor ama biri "on", diğeri "light" — tek anahtara
   /// bağlanırsa ilerideki bir dil ya da metin değişikliği ikisini birden
@@ -389,8 +392,6 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
         AppThemeMode.light => AppThemeMode.dark,
         AppThemeMode.dark => AppThemeMode.system,
       };
-
-  static Color _onOffColor(bool enabled, AppColors colors) => enabled ? colors.mint : colors.neutral500;
 
   Future<void> _openPrivacyOptions() async {
     await ref.read(consentServiceProvider).showPrivacyOptionsForm();
@@ -524,6 +525,7 @@ class _SettingsRow extends StatelessWidget {
     required this.valueColor,
     required this.onTap,
     this.showCaret = false,
+    this.toggleValue,
   });
 
   final IconData icon;
@@ -540,9 +542,46 @@ class _SettingsRow extends StatelessWidget {
   /// gösteriyor.
   final bool showCaret;
 
+  /// Doluysa satır yerinde değişen bir anahtar: sağda gerçek bir `Switch`
+  /// çiziliyor (PROJE_INCELEME §5.5 — "Açık/Kapalı" metni dokunulabilir
+  /// görünmüyordu). Satırın tamamı da, anahtar da aynı [onTap]'i çağırıyor;
+  /// ekran okuyucu satırı tek bir "anahtar, açık" öğesi olarak duyuyor.
+  final bool? toggleValue;
+
   @override
   Widget build(BuildContext context) {
     final AppColors colors = Theme.of(context).extension<AppColors>()!;
+    final bool? toggle = toggleValue;
+    if (toggle != null) {
+      return MergeSemantics(
+        child: Material(
+          color: colors.surfaceCardStrong,
+          child: InkWell(
+            onTap: onTap,
+            child: Padding(
+              padding: const EdgeInsets.fromLTRB(18, 6, 10, 6),
+              child: Row(
+                children: <Widget>[
+                  Icon(icon, size: 20, color: iconColor),
+                  const SizedBox(width: 14),
+                  Expanded(
+                    child: Text(label, style: AppTypography.label(fontSize: AppTextSize.md, color: colors.text)),
+                  ),
+                  Switch(
+                    value: toggle,
+                    onChanged: onTap == null ? null : (_) => onTap!(),
+                    activeThumbColor: colors.surfaceCardStrong,
+                    activeTrackColor: colors.mint,
+                    inactiveThumbColor: colors.neutral500,
+                    inactiveTrackColor: colors.hairline,
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ),
+      );
+    }
     return Material(
       color: colors.surfaceCardStrong,
       child: InkWell(

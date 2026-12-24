@@ -455,11 +455,11 @@
   "@statsProductiveWindowSuffix": {
     "placeholders": { "percent": { "type": "int" } }
   },
-  "statsBarHours": "{hours}s",
+  "statsBarHours": "{hours}sa",
   "@statsBarHours": {
     "placeholders": { "hours": { "type": "int" } }
   },
-  "statsBarHoursMinutes": "{hours}s {minutes}",
+  "statsBarHoursMinutes": "{hours}sa {minutes}",
   "@statsBarHoursMinutes": {
     "placeholders": {
       "hours": { "type": "int" },

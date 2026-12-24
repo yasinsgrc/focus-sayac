@@ -281,8 +281,26 @@ void main() {
     // Diğer anahtarlar aynı dokunuştan etkilenmiyor.
     expect(settings.soundEnabled, isTrue);
     expect(settings.hapticEnabled, isTrue);
-    // Satırın değeri de yeni durumu gösteriyor.
-    expect(find.text('Kapalı'), findsOneWidget);
+    // Satırın anahtarı da yeni durumu gösteriyor (gerçek `Switch`,
+    // PROJE_INCELEME §5.5); ilk anahtar Bildirimler, diğerleri açık kalıyor.
+    final List<Switch> switches = tester.widgetList<Switch>(find.byType(Switch)).toList();
+    expect(switches, hasLength(5));
+    expect(switches.first.value, isFalse);
+    expect(switches.skip(1).every((Switch s) => s.value), isTrue);
+
+    await _disposeTree(tester);
+  });
+
+  testWidgets('anahtarın kendisine dokunmak da ayarı yazıyor', (WidgetTester tester) async {
+    final AppDatabase database = await _pumpSettings(tester);
+
+    // Sıra: Bildirimler, Ses, Titreşim, Seri hatırlatması, Haftalık kapanış.
+    await tester.tap(find.byType(Switch).at(1));
+    await _settle(tester);
+
+    final AppSettingsTableData settings = await _read(tester, database.appSettingsDao.getSettings);
+    expect(settings.soundEnabled, isFalse);
+    expect(settings.notificationsEnabled, isTrue);
 
     await _disposeTree(tester);
   });

@@ -22,9 +22,13 @@ List<String> shortDayNames(AppLocalizations l10n) => <String>[
       l10n.statsWeekdaySun,
     ];
 
-/// Prototipin sütun üstündeki değer etiketi: `1s 35` / `2s` / veri yoksa `—`.
+/// Sütun üstündeki değer etiketi: `50dk` / `1sa 35` / `2sa` / veri yoksa `—`.
+/// Prototipteki `1s 35` "saniye" diye okunuyordu (PROJE_INCELEME §5.4);
+/// birim uygulamanın geri kalanındaki kısa biçimle (`4sa 30dk`) aynı. Saatli
+/// değerde dakika birimi bilerek yok: 8 pt etiket dar sütunun üstüne sığmalı.
 String formatBarValue(AppLocalizations l10n, int minutes) {
   if (minutes <= 0) return l10n.commonEmptyValue;
+  if (minutes < 60) return l10n.durationCompactMinutes(minutes);
   final int remainder = minutes % 60;
   return remainder > 0
       ? l10n.statsBarHoursMinutes(minutes ~/ 60, remainder)

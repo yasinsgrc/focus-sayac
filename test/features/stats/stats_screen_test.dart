@@ -117,9 +117,9 @@ void main() {
   group('formatBarValue', () {
     test('prototipin sütun etiketi biçimi', () {
       expect(formatBarValue(testL10n, 0), '—');
-      expect(formatBarValue(testL10n, 50), '0s 50');
-      expect(formatBarValue(testL10n, 95), '1s 35');
-      expect(formatBarValue(testL10n, 120), '2s');
+      expect(formatBarValue(testL10n, 50), '50dk');
+      expect(formatBarValue(testL10n, 95), '1sa 35');
+      expect(formatBarValue(testL10n, 120), '2sa');
     });
   });
 
