@@ -8,13 +8,19 @@ import android.content.Context
 import android.content.Intent
 import android.content.SharedPreferences
 import android.os.Build
+import android.graphics.drawable.Icon
 import android.os.Bundle
+import android.os.SystemClock
+import android.view.View
+import android.widget.RemoteViews
+import androidx.annotation.RequiresApi
 import androidx.core.app.NotificationCompat
 import androidx.core.app.NotificationManagerCompat
 import com.app.odaq.MainActivity
 import com.app.odaq.R
 import com.app.odaq.widget.FocusWidgetRefreshReceiver
 import com.app.odaq.widget.RefreshScheduler
+import com.app.odaq.widget.SessionRingRenderer
 import com.app.odaq.widget.WidgetRoutes
 import es.antonborri.home_widget.HomeWidgetLaunchIntent
 
@@ -53,6 +59,10 @@ object FocusLiveNotifier {
     private const val END_ALARM_REQUEST = 7312
     private const val EXTRA_PROMOTED = "android.requestPromotedOngoing"
     private const val EMBER = 0xFFFF9A2E.toInt()
+    private const val ROSE = 0xFFFF6F8A.toInt()
+    private const val NEUTRAL = 0xFF8A8EA0.toInt()
+    private const val TICK_REQUEST = 7313
+    private const val FIVE_MINUTES_SEC = 300
 
     /** Dart'in `focus_live_channel.dart` ile paylastigi metin anahtarlari. */
     object Text {
@@ -71,11 +81,13 @@ object FocusLiveNotifier {
         const val END_CHANNEL_NAME = "endChannelName"
         const val END_CHANNEL_DESCRIPTION = "endChannelDescription"
         const val END_SILENT = "endSilent"
+        const val LABEL_FOCUS = "labelFocus"
+        const val LABEL_PAUSED = "labelPaused"
 
         val ALL = listOf(
             CHANNEL_NAME, CHANNEL_DESCRIPTION, RUNNING_TITLE, PAUSED_TITLE, RUNNING_BODY,
             REMAINING_TEMPLATE, ACTION_PAUSE, ACTION_RESUME, ACTION_STOP, END_TITLE, END_BODY,
-            END_CHANNEL_ID, END_CHANNEL_NAME, END_CHANNEL_DESCRIPTION,
+            END_CHANNEL_ID, END_CHANNEL_NAME, END_CHANNEL_DESCRIPTION, LABEL_FOCUS, LABEL_PAUSED,
         )
     }
 
@@ -113,52 +125,216 @@ object FocusLiveNotifier {
         } catch (_: SecurityException) {
             // POST_NOTIFICATIONS geri alinmis olabilir; seans yine suruyor.
         }
+        armTick(context, phase, nowMillis)
         writeWidgetSession(context, phase, nowMillis)
     }
 
-    fun build(context: Context, phase: FocusPhaseMath.Phase, nowMillis: Long) =
+    /**
+     * Android 16+: sistemin canli guncelleme gorunumu (`ProgressStyle`) -
+     * ilerleme cubugu, 5 dakikada bir nokta (odak halkasinin buyuk
+     * centikleri), ucunda alev. Ozel gorunum burada YOK: ozel gorunumlu
+     * bildirimler canli guncellemeye yukseltilmiyor.
+     *
+     * Daha eskisi: `DecoratedCustomViewStyle` ile kendi icerigimiz - odak
+     * ekraninin halkasi ve alevi, buyuk kalan sure, ilerleme cubugu. Baslik ve
+     * eylem dugmeleri sistemin, yani ureticinin bildirim diliyle uyumlu.
+     */
+    fun build(context: Context, phase: FocusPhaseMath.Phase, nowMillis: Long): android.app.Notification =
+        if (Build.VERSION.SDK_INT >= 36) buildLiveUpdate(context, phase, nowMillis)
+        else buildCustom(context, phase, nowMillis)
+
+    private fun titleFor(texts: SharedPreferences, phase: FocusPhaseMath.Phase): String {
+        val position = phase.cyclePosition.toString()
+        return if (phase.running) {
+            texts.text(Text.RUNNING_TITLE, "Odak · %s").replace("%s", position)
+        } else {
+            texts.text(Text.PAUSED_TITLE, "Duraklatıldı · %s").replace("%s", position)
+        }
+    }
+
+    private fun bodyFor(texts: SharedPreferences, phase: FocusPhaseMath.Phase): String =
+        if (phase.running) {
+            texts.text(Text.RUNNING_BODY, "")
+        } else {
+            texts.text(Text.REMAINING_TEMPLATE, "%s").replace("%s", FocusPhaseMath.clock(phase.remainingAtPauseSec))
+        }
+
+    private fun buildCustom(context: Context, phase: FocusPhaseMath.Phase, nowMillis: Long) =
         NotificationCompat.Builder(context, CHANNEL_ID).apply {
             val texts = prefs(context)
-            setSmallIcon(R.drawable.ic_notification)
-            setColor(EMBER)
-            setOngoing(true)
-            setAutoCancel(false)
-            setOnlyAlertOnce(true)
-            setSilent(true)
-            setCategory(NotificationCompat.CATEGORY_STOPWATCH)
-            setVisibility(NotificationCompat.VISIBILITY_PUBLIC)
-            setContentIntent(openFocusIntent(context))
-            val position = phase.cyclePosition.toString()
-            if (phase.running) {
-                val endAt = phase.endAtMillis()
-                setContentTitle(texts.text(Text.RUNNING_TITLE, "Odak · %s").replace("%s", position))
-                setContentText(texts.text(Text.RUNNING_BODY, ""))
-                setWhen(endAt)
-                setShowWhen(true)
-                setUsesChronometer(true)
-                if (Build.VERSION.SDK_INT >= 24) setChronometerCountDown(true)
-                // Uygulama kapaliyken seans biterse bildirim kendi kendine
-                // kalkiyor; bitis bildirimi zaten ayrica geliyor.
-                setTimeoutAfter(endAt - nowMillis + 1_000L)
-                addAction(0, texts.text(Text.ACTION_PAUSE, "Duraklat"), actionIntent(context, FocusActionReceiver.ACTION_PAUSE))
-            } else {
-                setContentTitle(texts.text(Text.PAUSED_TITLE, "Duraklatıldı · %s").replace("%s", position))
-                setContentText(
-                    texts.text(Text.REMAINING_TEMPLATE, "%s")
-                        .replace("%s", FocusPhaseMath.clock(phase.remainingAtPauseSec)),
-                )
-                setShowWhen(false)
-                addAction(0, texts.text(Text.ACTION_RESUME, "Devam"), actionIntent(context, FocusActionReceiver.ACTION_RESUME))
-            }
-            addAction(0, texts.text(Text.ACTION_STOP, "Bitir"), actionIntent(context, FocusActionReceiver.ACTION_STOP))
-            // Android 16 canli guncelleme istegi. Sabitin kendisi API 36
-            // derleme hedefini istiyor; anahtar metniyle eski SDK'larda da
-            // derleniyor, eski cihazlar ise ekstrayi yok sayiyor.
-            addExtras(Bundle().apply { putBoolean(EXTRA_PROMOTED, true) })
+            applyCommon(context, phase, nowMillis)
+            setContentTitle(titleFor(texts, phase))
+            setContentText(bodyFor(texts, phase))
+            setStyle(NotificationCompat.DecoratedCustomViewStyle())
+            setCustomContentView(contentView(context, phase, nowMillis, big = false))
+            setCustomBigContentView(contentView(context, phase, nowMillis, big = true))
+            addActionsFor(context, phase) { label, intent -> addAction(0, label, intent) }
         }.build()
+
+    private fun NotificationCompat.Builder.applyCommon(context: Context, phase: FocusPhaseMath.Phase, nowMillis: Long) {
+        setSmallIcon(R.drawable.ic_notification)
+        setColor(EMBER)
+        setOngoing(true)
+        setAutoCancel(false)
+        setOnlyAlertOnce(true)
+        setSilent(true)
+        setCategory(NotificationCompat.CATEGORY_STOPWATCH)
+        setVisibility(NotificationCompat.VISIBILITY_PUBLIC)
+        setContentIntent(openFocusIntent(context))
+        if (phase.running) {
+            val endAt = phase.endAtMillis()
+            setWhen(endAt)
+            setShowWhen(true)
+            setUsesChronometer(true)
+            if (Build.VERSION.SDK_INT >= 24) setChronometerCountDown(true)
+            // Uygulama kapaliyken seans biterse bildirim kendi kendine
+            // kalkiyor; bitis bildirimi zaten ayrica geliyor.
+            setTimeoutAfter(endAt - nowMillis + 1_000L)
+        } else {
+            setShowWhen(false)
+        }
+        // Android 16 canli guncelleme istegi (eski SDK'lar ekstrayi yok sayar).
+        addExtras(Bundle().apply { putBoolean(EXTRA_PROMOTED, true) })
+    }
+
+    private inline fun addActionsFor(
+        context: Context,
+        phase: FocusPhaseMath.Phase,
+        add: (String, PendingIntent) -> Unit,
+    ) {
+        val texts = prefs(context)
+        if (phase.running) {
+            add(texts.text(Text.ACTION_PAUSE, "Duraklat"), actionIntent(context, FocusActionReceiver.ACTION_PAUSE))
+        } else {
+            add(texts.text(Text.ACTION_RESUME, "Devam"), actionIntent(context, FocusActionReceiver.ACTION_RESUME))
+        }
+        add(texts.text(Text.ACTION_STOP, "Bitir"), actionIntent(context, FocusActionReceiver.ACTION_STOP))
+    }
+
+    private fun contentView(
+        context: Context,
+        phase: FocusPhaseMath.Phase,
+        nowMillis: Long,
+        big: Boolean,
+    ): RemoteViews {
+        val texts = prefs(context)
+        val views = RemoteViews(
+            context.packageName,
+            if (big) R.layout.notification_focus_big else R.layout.notification_focus_small,
+        )
+        val sizeDp = if (big) 84f else 44f
+        val sizePx = (sizeDp * context.resources.displayMetrics.density).toInt()
+        views.setImageViewBitmap(
+            R.id.focus_note_ring,
+            SessionRingRenderer.render(
+                context,
+                sizePx,
+                phase.progress(nowMillis),
+                if (phase.running) SessionRingRenderer.Mode.FOCUS else SessionRingRenderer.Mode.PAUSED,
+            ),
+        )
+        views.setTextViewText(R.id.focus_note_title, titleFor(texts, phase))
+        views.setTextViewText(
+            R.id.focus_note_label,
+            if (phase.running) texts.text(Text.LABEL_FOCUS, "ODAKTA") else texts.text(Text.LABEL_PAUSED, "DURAKLADI"),
+        )
+        views.setTextColor(R.id.focus_note_label, if (phase.running) EMBER else ROSE)
+        if (phase.running) {
+            val base = SystemClock.elapsedRealtime() + (phase.endAtMillis() - nowMillis)
+            views.setChronometer(R.id.focus_note_timer, base, null, true)
+            if (Build.VERSION.SDK_INT >= 24) views.setChronometerCountDown(R.id.focus_note_timer, true)
+            views.setViewVisibility(R.id.focus_note_timer, View.VISIBLE)
+            views.setViewVisibility(R.id.focus_note_static, View.GONE)
+        } else {
+            views.setChronometer(R.id.focus_note_timer, SystemClock.elapsedRealtime(), null, false)
+            views.setViewVisibility(R.id.focus_note_timer, View.GONE)
+            views.setViewVisibility(R.id.focus_note_static, View.VISIBLE)
+            views.setTextViewText(R.id.focus_note_static, FocusPhaseMath.clock(phase.remainingAtPauseSec))
+        }
+        if (big) {
+            val value = (phase.progress(nowMillis) * 1000).toInt()
+            val bar = if (phase.running) R.id.focus_note_progress else R.id.focus_note_progress_paused
+            val other = if (phase.running) R.id.focus_note_progress_paused else R.id.focus_note_progress
+            views.setProgressBar(bar, 1000, value, false)
+            views.setViewVisibility(bar, View.VISIBLE)
+            views.setViewVisibility(other, View.GONE)
+            // Duraklatilmisken kalan sure zaten buyuk yaziyor; alt satir
+            // ayni sayiyi tekrar etmesin.
+            views.setTextViewText(R.id.focus_note_body, if (phase.running) bodyFor(texts, phase) else "")
+            views.setViewVisibility(R.id.focus_note_body, if (phase.running) View.VISIBLE else View.GONE)
+        }
+        return views
+    }
+
+    @RequiresApi(36)
+    private fun buildLiveUpdate(context: Context, phase: FocusPhaseMath.Phase, nowMillis: Long): android.app.Notification {
+        val texts = prefs(context)
+        val planned = phase.plannedDurationSec.coerceAtLeast(1)
+        val elapsed = (planned - phase.remainingSec(nowMillis)).coerceIn(0, planned)
+        val tone = if (phase.running) EMBER else NEUTRAL
+        val style = android.app.Notification.ProgressStyle()
+            .setStyledByProgress(true)
+            .setProgressSegments(listOf(android.app.Notification.ProgressStyle.Segment(planned).setColor(tone)))
+            .setProgressPoints(
+                (1 until planned / FIVE_MINUTES_SEC + if (planned % FIVE_MINUTES_SEC == 0) 0 else 1).map {
+                    android.app.Notification.ProgressStyle.Point(it * FIVE_MINUTES_SEC).setColor(tone)
+                },
+            )
+            .setProgress(elapsed)
+            .setProgressTrackerIcon(Icon.createWithResource(context, R.drawable.ic_notification))
+        val builder = android.app.Notification.Builder(context, CHANNEL_ID)
+            .setSmallIcon(R.drawable.ic_notification)
+            .setColor(EMBER)
+            .setOngoing(true)
+            .setAutoCancel(false)
+            .setOnlyAlertOnce(true)
+            .setCategory(android.app.Notification.CATEGORY_STOPWATCH)
+            .setVisibility(android.app.Notification.VISIBILITY_PUBLIC)
+            .setContentIntent(openFocusIntent(context))
+            .setContentTitle(titleFor(texts, phase))
+            .setContentText(bodyFor(texts, phase))
+            .setStyle(style)
+            .addExtras(Bundle().apply { putBoolean(EXTRA_PROMOTED, true) })
+        if (phase.running) {
+            val endAt = phase.endAtMillis()
+            builder.setWhen(endAt)
+                .setShowWhen(true)
+                .setUsesChronometer(true)
+                .setChronometerCountDown(true)
+                .setTimeoutAfter(endAt - nowMillis + 1_000L)
+        } else {
+            builder.setShowWhen(false)
+        }
+        val icon = Icon.createWithResource(context, R.drawable.ic_notification)
+        addActionsFor(context, phase) { label, intent ->
+            builder.addAction(android.app.Notification.Action.Builder(icon, label, intent).build())
+        }
+        return builder.build()
+    }
+
+    /**
+     * Halka ve ilerleme cubugu durgun bitmap/deger; dakikada bir yeniden
+     * ciziliyor. `RTC`: cihazi UYANDIRMIYOR - ekran kapaliyken hic calismiyor,
+     * ekran acildiginda ilk firsatta bir kez. Saniyeyi zaten sistem sayiyor.
+     */
+    private fun armTick(context: Context, phase: FocusPhaseMath.Phase, nowMillis: Long) {
+        val alarms = context.getSystemService(Context.ALARM_SERVICE) as? AlarmManager ?: return
+        if (!phase.running) {
+            alarms.cancel(tickIntent(context))
+            return
+        }
+        val next = minOf(nowMillis - nowMillis % 60_000L + 60_000L, phase.endAtMillis())
+        alarms.set(AlarmManager.RTC, next, tickIntent(context))
+    }
+
+    private fun tickIntent(context: Context): PendingIntent {
+        val intent = Intent(context, FocusTickReceiver::class.java).setAction(FocusTickReceiver.ACTION_TICK)
+        return PendingIntent.getBroadcast(context, TICK_REQUEST, intent, immutableFlags())
+    }
 
     fun cancel(context: Context) {
         NotificationManagerCompat.from(context).cancel(NOTIFICATION_ID)
+        (context.getSystemService(Context.ALARM_SERVICE) as? AlarmManager)?.cancel(tickIntent(context))
     }
 
     /** Kilit ekranindan "Devam" sonrasinda seansin bitis bildirimi. */

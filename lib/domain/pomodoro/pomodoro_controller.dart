@@ -71,6 +71,10 @@ class PomodoroController extends Notifier<PomodoroPhase> {
     // fırsatta kapatılıyor (build senkron, yazım değil).
     if (_prefs.containsKey(kPomodoroExternalStopPrefsKey)) {
       Future<void>.microtask(syncExternalChanges);
+    } else if (restored is PomodoroFocusRunning || restored is PomodoroFocusPaused) {
+      // Güncelleme ya da yeniden başlatma bildirimi siler; kurtarılan seans
+      // kilit ekranından kaybolmasın (R13).
+      Future<void>.microtask(() => _repostOngoing(restored));
     }
     return restored;
   }
@@ -250,6 +254,27 @@ class PomodoroController extends Notifier<PomodoroPhase> {
         breakMinutes: breakMinutes,
       );
       await _haptic();
+    }
+  }
+
+  Future<void> _repostOngoing(PomodoroPhase phase) async {
+    final AppSettingsTableData settings = await ref.read(appSettingsDaoProvider).getSettings();
+    switch (phase) {
+      case final PomodoroFocusRunning r:
+        await _notifications.showOngoingFocus(
+          cyclePosition: r.cyclePosition,
+          endAtUtc: r.startedAtUtc.add(Duration(seconds: r.plannedDurationSec)),
+          focusMinutes: r.plannedDurationSec ~/ 60,
+          breakMinutes: isLongBreakFor(r.cyclePosition) ? settings.longBreakMinutes : settings.shortBreakMinutes,
+        );
+      case final PomodoroFocusPaused p:
+        await _notifications.showPausedFocus(
+          cyclePosition: p.cyclePosition,
+          focusMinutes: p.plannedDurationSec ~/ 60,
+          breakMinutes: isLongBreakFor(p.cyclePosition) ? settings.longBreakMinutes : settings.shortBreakMinutes,
+        );
+      default:
+        break;
     }
   }
 

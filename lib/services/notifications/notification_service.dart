@@ -446,6 +446,8 @@ class NotificationService {
       'actionPause': _l10n.notificationActionPause,
       'actionResume': _l10n.notificationActionResume,
       'actionStop': _l10n.notificationActionStop,
+      'labelFocus': _l10n.notificationLiveFocusLabel,
+      'labelPaused': _l10n.notificationLivePausedLabel,
       'endTitle': _l10n.notificationSessionEndTitle,
       if (focusMinutes != null && breakMinutes != null)
         'endBody': _l10n.notificationSessionEndBody(focusMinutes, breakMinutes),

@@ -34,6 +34,12 @@ object FocusPhaseMath {
 
         fun endAtMillis(): Long = startedAtMillis + plannedDurationSec * 1000L
 
+        /** Seansin dolulugu 0..1 - odak halkasi ve ilerleme cubugu. */
+        fun progress(nowMillis: Long): Float {
+            if (plannedDurationSec <= 0) return 0f
+            return (1f - remainingSec(nowMillis).toFloat() / plannedDurationSec).coerceIn(0f, 1f)
+        }
+
         /** Dart `phaseRemaining` ile ayni: asla negatif degil. */
         fun remainingSec(nowMillis: Long): Int = when {
             paused -> remainingAtPauseSec

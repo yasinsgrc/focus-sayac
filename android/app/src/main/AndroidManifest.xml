@@ -75,6 +75,9 @@
         <receiver
             android:exported="false"
             android:name=".live.FocusEndReceiver" />
+        <receiver
+            android:exported="false"
+            android:name=".live.FocusTickReceiver" />
 
         <!-- Ana ekran widgetlari (Faz 16). Bes saglayici da
              BaseFocusWidgetProvider uzerinden ayni anlik goruntuyu okur;

@@ -1642,6 +1642,16 @@ eşitleme denendi (`.verify/lock1–8`, `stop1–2`). Kararlar: `DECISIONS.md` "
 - Altı widget'ta canlı seans satırı; Halka/Panorama seans halkası; alev silueti.
 - Kutlamalarda tek seferlik patlama; Ekran 03 halka geçişi; Ekran 02 açılış dolumu.
 
+## 49. Kilit ekranı bildiriminin tasarımı ✅ bitti
+
+550 Dart + 43 Kotlin testi geçiyor; emülatörde (API 36) canlı güncelleme
+görünümü ve zorlanmış eski sürüm görünümü (çalışan + duraklatılmış) kontrol
+edildi (`.verify/n16a`, `c3–c5`). Kararlar: `DECISIONS.md` "R13".
+
+- Android 16: ilerleme çubuğu + 5 dk noktaları + alev izleyici.
+- Android 15-: halka + alev, büyük kalan süre, ilerleme çubuğu.
+- Kurtarılan seansın bildirimi yeniden çiziliyor.
+
 ## Yayın öncesi son kontrol (SPEC §10 DoD)
 
 - [x] `flutter analyze` 0 hata / 0 uyarı

@@ -129,6 +129,25 @@ class _RecordingNotifications extends NotificationService {
 
   final List<int> focusEndMinutes = <int>[];
 
+  /// Kalıcı (kilit ekranı) bildirimin çizilişleri — `true` çalışan, `false`
+  /// duraklatılmış.
+  final List<bool> ongoingShows = <bool>[];
+
+  @override
+  Future<void> showOngoingFocus({
+    required int cyclePosition,
+    DateTime? endAtUtc,
+    int? focusMinutes,
+    int? breakMinutes,
+  }) async {
+    ongoingShows.add(true);
+  }
+
+  @override
+  Future<void> showPausedFocus({required int cyclePosition, int? focusMinutes, int? breakMinutes}) async {
+    ongoingShows.add(false);
+  }
+
   @override
   Future<void> scheduleFocusSessionEnd({
     required DateTime endAtUtc,
@@ -292,6 +311,32 @@ void main() {
       expect(sessions.single.completedAt!.toUtc().difference(stoppedAt).inSeconds.abs(), lessThanOrEqualTo(1));
       expect(prefs.containsKey(kPomodoroExternalStopPrefsKey), isFalse, reason: 'bir kez uygulanıyor');
       expect(prefs.containsKey(kPomodoroPhasePrefsKey), isFalse);
+    });
+
+    // R13: uygulama güncellemesi / yeniden başlatma bildirimi siliyor;
+    // kurtarılan seans kilit ekranına geri dönmeli.
+    test('kurtarılan seansın kalıcı bildirimi yeniden çiziliyor', () async {
+      final _RecordingNotifications notifications = _RecordingNotifications();
+      final ProviderContainer container = await _buildContainer(focusMinutes: 25, notifications: notifications);
+      addTearDown(container.dispose);
+      await container.read(sharedPreferencesProvider).setString(
+            kPomodoroPhasePrefsKey,
+            jsonEncode(<String, Object?>{
+              'type': 'focusPaused',
+              'sessionId': 1,
+              'examId': null,
+              'startedAtUtc': DateTime.now().toUtc().toIso8601String(),
+              'plannedDurationSec': 1500,
+              'cyclePosition': 2,
+              'remainingAtPauseSec': 600,
+            }),
+          );
+
+      expect(container.read(pomodoroControllerProvider), isA<PomodoroFocusPaused>());
+      await Future<void>.delayed(Duration.zero);
+      await Future<void>.delayed(Duration.zero);
+
+      expect(notifications.ongoingShows, <bool>[false]);
     });
 
     test('dışarıdan değişiklik yoksa durum olduğu gibi kalıyor', () async {

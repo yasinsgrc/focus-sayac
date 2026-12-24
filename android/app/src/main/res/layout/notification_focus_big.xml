@@ -1,0 +1,99 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  Kilit ekrani odak bildiriminin acik hali (Android 15 ve oncesi, R13): buyuk
+  halka + alev, kalan sure, seansin ilerleme cubugu. Cubuk ve halka dakikada
+  bir (uyandirmayan alarmla) yenileniyor; saniyeyi sistem kronometresi sayiyor.
+-->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:gravity="center_vertical"
+    android:orientation="horizontal"
+    android:paddingTop="4dp"
+    android:paddingBottom="4dp">
+
+    <ImageView
+        android:id="@+id/focus_note_ring"
+        android:layout_width="84dp"
+        android:layout_height="84dp"
+        android:importantForAccessibility="no"
+        android:scaleType="fitCenter" />
+
+    <LinearLayout
+        android:layout_width="0dp"
+        android:layout_height="wrap_content"
+        android:layout_marginStart="16dp"
+        android:layout_weight="1"
+        android:orientation="vertical">
+
+        <TextView
+            android:id="@+id/focus_note_label"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:fontFamily="@font/poppins_600"
+            android:letterSpacing="0.2"
+            android:maxLines="1"
+            android:textColor="#FFFF9A2E"
+            android:textSize="10sp" />
+
+        <TextView
+            android:id="@+id/focus_note_title"
+            style="@style/TextAppearance.Compat.Notification.Title"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:ellipsize="end"
+            android:fontFamily="@font/poppins_600"
+            android:maxLines="1"
+            android:textSize="14sp" />
+
+        <Chronometer
+            android:id="@+id/focus_note_timer"
+            style="@style/TextAppearance.Compat.Notification.Title"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:fontFamily="@font/poppins_700"
+            android:includeFontPadding="false"
+            android:textSize="34sp" />
+
+        <TextView
+            android:id="@+id/focus_note_static"
+            style="@style/TextAppearance.Compat.Notification.Info"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:fontFamily="@font/poppins_700"
+            android:includeFontPadding="false"
+            android:textSize="34sp"
+            android:visibility="gone" />
+
+        <ProgressBar
+            android:id="@+id/focus_note_progress"
+            style="@android:style/Widget.ProgressBar.Horizontal"
+            android:layout_width="match_parent"
+            android:layout_height="4dp"
+            android:layout_marginTop="8dp"
+            android:max="1000"
+            android:progressDrawable="@drawable/notification_focus_progress" />
+
+        <!-- Duraklatilmisken ayni cubuk soguk renkte (odak halkasinin dili). -->
+        <ProgressBar
+            android:id="@+id/focus_note_progress_paused"
+            style="@android:style/Widget.ProgressBar.Horizontal"
+            android:layout_width="match_parent"
+            android:layout_height="4dp"
+            android:layout_marginTop="8dp"
+            android:max="1000"
+            android:progressDrawable="@drawable/notification_focus_progress_paused"
+            android:visibility="gone" />
+
+        <TextView
+            android:id="@+id/focus_note_body"
+            style="@style/TextAppearance.Compat.Notification.Line2"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="6dp"
+            android:ellipsize="end"
+            android:fontFamily="@font/poppins_500"
+            android:maxLines="1"
+            android:textSize="12sp" />
+    </LinearLayout>
+</LinearLayout>

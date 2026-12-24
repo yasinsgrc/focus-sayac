@@ -53,6 +53,10 @@ class FocusLiveNotifierTest {
         // Android 16 canli guncelleme istegi.
         assertTrue(n.extras.getBoolean("android.requestPromotedOngoing"))
         assertEquals(FocusLiveNotifier.CHANNEL_ID, n.channelId)
+        // Android 15 ve oncesi: halka + buyuk sure gosteren kendi gorunumumuz
+        // (R13); baslik ve dugmeler sistemin.
+        assertTrue(n.contentView != null && n.bigContentView != null)
+        assertEquals(com.app.odaq.R.layout.notification_focus_big, n.bigContentView.layoutId)
     }
 
     @Test

@@ -741,6 +741,8 @@
   "notificationActionPause": "Duraklat",
   "notificationActionResume": "Devam",
   "notificationActionStop": "Bitir",
+  "notificationLiveFocusLabel": "ODAKTA",
+  "notificationLivePausedLabel": "DURAKLADI",
   "notificationOngoingTitle": "Odak · {position}. pomodoro",
   "@notificationOngoingTitle": {
     "placeholders": { "position": { "type": "String" } }

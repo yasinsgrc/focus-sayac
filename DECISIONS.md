@@ -4336,3 +4336,28 @@ düz renk. Ekran 03: duraklat/devamda halka köz ile gri arasında 600 ms geçiy
 (alevin solmasıyla aynı), tam soğukta önceki düz renk halka. Ekran 02: halka ve
 emek yayı açılışta boştan doluyor (`begin: 0`, yalnızca ilk kurulum). Hepsi
 "hareketi azalt"a uyuyor.
+
+## R13 — Kilit ekranı bildiriminin tasarımı (24 Aralık 2026)
+
+Düz metin bildirim ("Odak · 3. pomodoro" + iki düğme) markanın hiçbir şeyini
+taşımıyordu. İki yol, Android sürümüne göre:
+
+- **Android 16+: sistemin canlı güncelleme görünümü** (`Notification.ProgressStyle`).
+  Seansın ilerleme çubuğu, 5 dakikada bir nokta (odak halkasının büyük
+  çentikleri), ucunda alev; duraklatılmışken gri. Özel görünüm burada bilinçli
+  olarak yok: özel görünümlü bildirimler canlı güncellemeye yükseltilmiyor
+  (durum çubuğu çipi + kilit ekranının üstü kaybolurdu).
+- **Android 15 ve öncesi: kendi içeriğimiz** (`DecoratedCustomViewStyle`).
+  Solda odak ekranının halkası + alevi (`SessionRingRenderer`, widget'larla
+  aynı çizici), sağda durum etiketi, başlık, büyük kalan süre (sistem
+  kronometresi), ilerleme çubuğu. Başlık satırı ve düğmeler sistemin; metin
+  renkleri sistemin bildirim stillerinden — üreticinin zemini ne olursa olsun
+  okunuyor.
+
+Halka ve çubuk durgun; dakikada bir `RTC` (uyandırmayan) alarmla yeniden
+çiziliyor (`FocusTickReceiver`). Saniyeyi sistem sayıyor.
+
+**Hata:** uygulama güncellendiğinde ya da telefon yeniden başladığında sistem
+bildirimi siliyor, kurtarılan seans kilit ekranından kayboluyordu.
+`PomodoroController.build` artık kurtarılan odak/duraklatılmış seansın
+bildirimini yeniden çiziyor.
