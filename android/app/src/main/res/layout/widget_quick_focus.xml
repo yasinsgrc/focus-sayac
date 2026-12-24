@@ -26,6 +26,7 @@
         android:textSize="8sp" />
 
     <LinearLayout
+        android:id="@+id/widget_quick_row"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:layout_marginTop="4dp"
@@ -55,6 +56,11 @@
             android:textSize="14sp" />
     </LinearLayout>
 
+    <include
+        layout="@layout/widget_live_strip"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="4dp" />
     <TextView
         android:id="@+id/widget_quick_button"
         android:text="@string/widget_focus_button"

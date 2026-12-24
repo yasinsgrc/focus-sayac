@@ -1,0 +1,55 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  Suren seansin canli satiri - alti widget'in hepsine <include> ile giriyor ve
+  seans yokken GONE. Kalan sure bir Chronometer: Android kendisi geri sayiyor,
+  widget her saniye yeniden cizilmiyor (pil). Duraklatilmisken kronometre
+  gizleniyor, yerine sabit sure yaziliyor.
+-->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/widget_live"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:gravity="center"
+    android:orientation="horizontal"
+    android:visibility="gone">
+
+    <ImageView
+        android:id="@+id/widget_live_dot"
+        android:layout_width="6dp"
+        android:layout_height="6dp"
+        android:importantForAccessibility="no"
+        android:src="@drawable/widget_live_dot" />
+
+    <TextView
+        android:id="@+id/widget_live_label"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_marginStart="5dp"
+        android:fontFamily="@font/poppins_600"
+        android:letterSpacing="0.18"
+        android:maxLines="1"
+        android:text="@string/widget_live_focus"
+        android:textColor="@color/focus_ember"
+        android:textSize="9sp" />
+
+    <Chronometer
+        android:id="@+id/widget_live_timer"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_marginStart="6dp"
+        android:fontFamily="@font/poppins_700"
+        android:maxLines="1"
+        android:textColor="@color/focus_text"
+        android:textSize="13sp" />
+
+    <TextView
+        android:id="@+id/widget_live_static"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_marginStart="6dp"
+        android:fontFamily="@font/poppins_700"
+        android:maxLines="1"
+        android:textColor="@color/focus_neutral_500"
+        android:textSize="13sp"
+        android:visibility="gone" />
+</LinearLayout>

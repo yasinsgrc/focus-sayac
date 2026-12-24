@@ -170,7 +170,8 @@
   "focusRunning": "ODAK SÜRÜYOR",
   "focusPaused": "DURAKLATILDI",
   "focusHintRunning": "Ekran açık kalır · bitişte bildirim kurulu",
-  "focusHintRunningNoNotification": "Ekran açık kalır · bildirimler kapalı, bitişte uyarı yok",
+  "focusHintRunningNoNotification": "Bildirimler kapalı · bitişte uyarı yok",
+  "focusHintRunningLockScreen": "Ekranı kilitleyebilirsin · sayaç kilit ekranında",
   "focusHintPaused": "Meşale soldu — devam etmek için oynat",
   "focusAdHidden": "reklam gizli",
   "focusTodayPosition": "Bugün {position}. pomodoro",
@@ -660,6 +661,7 @@
   "settingsHaptics": "Titreşim",
   "settingsStreakReminder": "Seri hatırlatması",
   "settingsWeeklySummary": "Haftalık kapanış",
+  "settingsKeepScreenOn": "Odakta ekran açık kalsın",
   "settingsExamSelection": "Sınav seçimi",
   "settingsNoExamSelected": "Seçilmedi",
   "settingsDayStartsAt": "Gün 04:00'te başlar",
@@ -723,9 +725,25 @@
   "@notificationBreakEndBody": {
     "placeholders": { "breakMinutes": { "type": "int" } }
   },
+  "notificationOngoingPausedTitle": "Duraklatıldı · {position}. pomodoro",
+  "@notificationOngoingPausedTitle": {
+    "placeholders": {
+      "position": {"type": "String"}
+    }
+  },
+  "notificationOngoingRunningBody": "Ekranı kapatabilirsin, bitince haber veririz",
+  "notificationOngoingRemaining": "{time} kaldı",
+  "@notificationOngoingRemaining": {
+    "placeholders": {
+      "time": {"type": "String"}
+    }
+  },
+  "notificationActionPause": "Duraklat",
+  "notificationActionResume": "Devam",
+  "notificationActionStop": "Bitir",
   "notificationOngoingTitle": "Odak · {position}. pomodoro",
   "@notificationOngoingTitle": {
-    "placeholders": { "position": { "type": "int" } }
+    "placeholders": { "position": { "type": "String" } }
   },
   "notificationStreakRiskTitle": "Serin risk altında",
   "notificationStreakRiskBody": "{streak} günlük seri için bugün 1 pomodoro yeter. Gün 04:00'te kapanıyor.",

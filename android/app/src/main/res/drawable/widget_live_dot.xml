@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Canli seans satirinin koz noktasi - Ekran 03'teki "ODAKTA" etiketinin isareti. -->
+<shape xmlns:android="http://schemas.android.com/apk/res/android"
+    android:shape="oval">
+    <solid android:color="@color/focus_ember" />
+    <size android:width="6dp" android:height="6dp" />
+</shape>

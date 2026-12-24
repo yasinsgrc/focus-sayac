@@ -35,7 +35,7 @@ class AppDatabase extends _$AppDatabase {
   AppDatabase.forTesting(super.executor);
 
   @override
-  int get schemaVersion => 6;
+  int get schemaVersion => 7;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -75,6 +75,12 @@ class AppDatabase extends _$AppDatabase {
             // (`PomodoroSessions.subjectKey` gerekçesi).
             await m.addColumn(pomodoroSessions, pomodoroSessions.subjectKey);
             await m.addColumn(appSettingsTable, appSettingsTable.activeSubjectKey);
+          }
+          if (from < 7) {
+            // Ekranı açık tut (DECISIONS R12). Varsayılan `false` mevcut
+            // satıra da uygulanıyor: güncelleme alan kullanıcıda da ekran artık
+            // seans boyunca kendiliğinden kapanabiliyor; sayaç kilit ekranında.
+            await m.addColumn(appSettingsTable, appSettingsTable.keepScreenOn);
           }
         },
       );

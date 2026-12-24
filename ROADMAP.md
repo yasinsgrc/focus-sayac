@@ -1630,6 +1630,18 @@ açık ve koyu temada kontrol edildi (`.verify/s11–s19`). Kararlar:
 - Banner kaldırıldı; tek reklam biçimi günde en fazla iki geçiş reklamı.
 - Ekran 02/06'da içerik çubuğun arkasından akıyor, keskin kesim yok.
 
+## 48. Kilit ekranında sayaç, canlı widget'lar, kutlama hareketleri ✅ bitti
+
+549 Dart + 43 Kotlin testi geçiyor; `flutter analyze` temiz; emülatörde (API
+36) kilit ekranı bildirimi, Duraklat → Devam → Bitir ve uygulamaya dönüşte
+eşitleme denendi (`.verify/lock1–8`, `stop1–2`). Kararlar: `DECISIONS.md` "R12".
+
+- Ekranı açık tutma ayara bağlandı, varsayılanı kapalı (DB v7).
+- Kilit ekranında kronometreli bildirim; uygulamayı açmadan Duraklat / Devam /
+  Bitir; Android 16 canlı güncelleme isteği.
+- Altı widget'ta canlı seans satırı; Halka/Panorama seans halkası; alev silueti.
+- Kutlamalarda tek seferlik patlama; Ekran 03 halka geçişi; Ekran 02 açılış dolumu.
+
 ## Yayın öncesi son kontrol (SPEC §10 DoD)
 
 - [x] `flutter analyze` 0 hata / 0 uyarı

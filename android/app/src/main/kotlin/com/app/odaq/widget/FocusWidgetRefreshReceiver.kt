@@ -31,7 +31,7 @@ class FocusWidgetRefreshReceiver : BroadcastReceiver() {
             context.sendBroadcast(update)
         }
 
-        RefreshScheduler.armNextHour(context)
+        RefreshScheduler.arm(context)
     }
 
     private companion object {
@@ -41,6 +41,9 @@ class FocusWidgetRefreshReceiver : BroadcastReceiver() {
             StreakWidgetProvider::class.java,
             QuickFocusWidgetProvider::class.java,
             PanoramaWidgetProvider::class.java,
+            // Mesale widget'i bu listede yoktu: saat basi tazelemeyi ve saat
+            // dilimi olaylarini hic almiyordu.
+            FlameWidgetProvider::class.java,
         )
     }
 }

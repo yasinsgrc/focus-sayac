@@ -8,6 +8,7 @@ import '../../core/theme/app_colors.dart';
 import '../../domain/exams/exam_accent.dart';
 import '../../domain/exams/exam_providers.dart';
 import '../../domain/pomodoro/pomodoro_controller.dart';
+import '../../domain/pomodoro/pomodoro_math.dart';
 import '../../domain/pomodoro/pomodoro_phase.dart';
 import '../../domain/pomodoro/pomodoro_stats_providers.dart';
 import '../../domain/stats/focus_stats.dart';
@@ -37,6 +38,7 @@ final Provider<HomeWidgetSnapshot?> homeWidgetSnapshotProvider =
   final List<int> weeklyMinutes =
       stats.lastWeek.map((DailyFocus day) => day.minutes).toList(growable: false);
   final bool sessionActive = phase is! PomodoroIdle;
+  final WidgetSession session = widgetSessionFor(phase, nowUtc);
   final int todayMinutes = today.totalSeconds ~/ 60;
   final int cumulativeFocusSeconds = stats.cumulativeSeconds;
 
@@ -57,6 +59,7 @@ final Provider<HomeWidgetSnapshot?> homeWidgetSnapshotProvider =
       weeklyGoalSeconds: weeklyGoal.goalSeconds,
       weeklyFocusedSeconds: weeklyGoal.focusedSeconds,
       updatedAtUtc: nowUtc,
+      session: session,
     );
   }
 
@@ -77,8 +80,40 @@ final Provider<HomeWidgetSnapshot?> homeWidgetSnapshotProvider =
     weeklyGoalSeconds: weeklyGoal.goalSeconds,
     weeklyFocusedSeconds: weeklyGoal.focusedSeconds,
     updatedAtUtc: nowUtc,
+    session: session,
   );
 });
+
+/// Fazın widget'a giden canlı alanları. Kalan süre `pomodoro_math`teki aynı
+/// formülden: widget ile Ekran 03 aynı saniyeyi göstersin.
+WidgetSession widgetSessionFor(PomodoroPhase phase, DateTime nowUtc) {
+  DateTime endOf(DateTime start, int planned) => start.add(Duration(seconds: planned));
+  int remaining(DateTime start, int planned) =>
+      phaseRemaining(startedAtUtc: start, plannedDurationSec: planned, nowUtc: nowUtc).inSeconds;
+  return switch (phase) {
+    PomodoroIdle _ => WidgetSession.idle,
+    final PomodoroFocusRunning r => WidgetSession(
+        phase: WidgetSession.phaseFocusRunning,
+        endAtUtc: endOf(r.startedAtUtc, r.plannedDurationSec),
+        remainingSec: remaining(r.startedAtUtc, r.plannedDurationSec),
+        plannedSec: r.plannedDurationSec,
+        cyclePosition: r.cyclePosition,
+      ),
+    final PomodoroFocusPaused p => WidgetSession(
+        phase: WidgetSession.phaseFocusPaused,
+        remainingSec: p.remainingAtPause.inSeconds,
+        plannedSec: p.plannedDurationSec,
+        cyclePosition: p.cyclePosition,
+      ),
+    final PomodoroBreakRunning b => WidgetSession(
+        phase: WidgetSession.phaseBreakRunning,
+        endAtUtc: endOf(b.startedAtUtc, b.plannedDurationSec),
+        remainingSec: remaining(b.startedAtUtc, b.plannedDurationSec),
+        plannedSec: b.plannedDurationSec,
+        cyclePosition: b.cyclePosition,
+      ),
+  };
+}
 
 /// Cihazın o anki sistem teması. Sağlayıcının `BuildContext`i yok, bu yüzden
 /// `MediaQuery` yerine doğrudan platformdan okunuyor — zaten istenen de
@@ -135,7 +170,13 @@ class _HomeWidgetSyncScopeState extends ConsumerState<HomeWidgetSyncScope>
     // Öne dönüşte bir kez daha it: arka planda geçen sürede gün dönmüş
     // olabilir ve bunu tetikleyecek bir provider olayı olmayabilir.
     if (state == AppLifecycleState.resumed) {
-      _push(ref.read(homeWidgetSnapshotProvider));
+      // Önce kilit ekranında yapılanlar (Duraklat / Devam / Bitir) uygulamanın
+      // durumuna işlensin; widget'a ondan sonraki görüntü gitsin.
+      unawaited(
+        ref.read(pomodoroControllerProvider.notifier).syncExternalChanges().whenComplete(() {
+          if (mounted) _push(ref.read(homeWidgetSnapshotProvider));
+        }),
+      );
     }
   }
 

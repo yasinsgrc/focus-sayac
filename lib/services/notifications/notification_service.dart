@@ -20,6 +20,7 @@ import '../../domain/stats/weekly_goal.dart';
 // `NotificationPreferences`in `services/storage`den kaçındığı sınıfa girmiyor.
 import '../../domain/time/duration_formatter.dart';
 import '../../l10n/gen/app_localizations.dart';
+import 'focus_live_channel.dart';
 
 /// Durum çubuğu ikonunun Android kaynak adı (`res/drawable-*/ic_notification.png`).
 ///
@@ -96,15 +97,20 @@ typedef NotificationPreferencesReader = Future<NotificationPreferences> Function
 /// olan yine `cancel*` çağrılarıdır — onları da kapatmak, kapatma anında
 /// ekranda duran kalıcı bildirimi kalıcı olarak orada bırakırdı.
 class NotificationService {
-  NotificationService({required AppLocalizations l10n, NotificationPreferencesReader? readPreferences})
-      : _l10n = l10n,
+  NotificationService({
+    required AppLocalizations l10n,
+    NotificationPreferencesReader? readPreferences,
+    FocusLiveChannel? live,
+  })  : _l10n = l10n,
         _plugin = FlutterLocalNotificationsPlugin(),
-        _readPreferences = readPreferences ?? _allEnabled;
+        _readPreferences = readPreferences ?? _allEnabled,
+        _live = live ?? const FocusLiveChannel();
 
   NotificationService.disabled({AppLocalizations? l10n, NotificationPreferencesReader? readPreferences})
       : _l10n = l10n ?? _fallbackL10n,
         _plugin = null,
-        _readPreferences = readPreferences ?? _allEnabled;
+        _readPreferences = readPreferences ?? _allEnabled,
+        _live = const FocusLiveChannel();
 
   static Future<NotificationPreferences> _allEnabled() async => const NotificationPreferences.allEnabled();
 
@@ -120,6 +126,7 @@ class NotificationService {
   final AppLocalizations _l10n;
   final FlutterLocalNotificationsPlugin? _plugin;
   final NotificationPreferencesReader _readPreferences;
+  final FocusLiveChannel _live;
   tz.Location? _istanbul;
 
   /// Bildirime basıldığında gelen yükler. `broadcast`: dinleyici
@@ -172,26 +179,6 @@ class NotificationService {
         importance: Importance.high,
         priority: Priority.high,
         playSound: false,
-      );
-
-  /// [endAtUtc] verilirse bildirim seansın bitişine **sistemin kendi**
-  /// geri sayımını çizer (`usesChronometer` + `chronometerCountDown`):
-  /// kilit ekranında kalan süre görünür, uygulama saniye başına bildirim
-  /// güncellemez, ön plan servisi gerekmez (PROJE_INCELEME §5.3).
-  AndroidNotificationDetails _ongoingAndroidDetails({DateTime? endAtUtc}) => AndroidNotificationDetails(
-        'ongoing_focus',
-        _l10n.notificationChannelOngoingName,
-        channelDescription: _l10n.notificationChannelOngoingDescription,
-        importance: Importance.low,
-        priority: Priority.low,
-        ongoing: true,
-        autoCancel: false,
-        showWhen: endAtUtc != null,
-        when: endAtUtc?.millisecondsSinceEpoch,
-        usesChronometer: endAtUtc != null,
-        chronometerCountDown: endAtUtc != null,
-        playSound: false,
-        enableVibration: false,
       );
 
   AndroidNotificationDetails get _streakRiskAndroidDetails => AndroidNotificationDetails(
@@ -377,6 +364,8 @@ class NotificationService {
 
   Future<void> cancelFocusSessionEnd() async {
     await _plugin?.cancel(id: _sessionEndNotificationId);
+    // Kilit ekranından sürdürülen seansın bitişini yerel alarm haber veriyor.
+    if (_plugin != null) await _live.cancelEndAlarm();
   }
 
   /// SPEC.md Ekran 12 "Seans bitişi" tipinin mola karşılığı — mola da bir
@@ -409,23 +398,65 @@ class NotificationService {
     await _plugin?.cancel(id: _breakEndNotificationId);
   }
 
-  /// SPEC.md Ekran 12 "Kalıcı" — `ongoing:true, autoCancel:false`. Uygulama
-  /// saniye güncellemesi yapmaz (foreground service gerektirir, pil yakar —
-  /// DECISIONS.md Faz 5/6 kararı); kalan süreyi [endAtUtc] üzerinden sistem
-  /// kronometresi sayar. Yalnızca seans başlayınca / devam edince çağrılır.
-  Future<void> showOngoingFocus({required int cyclePosition, DateTime? endAtUtc}) async {
-    final FlutterLocalNotificationsPlugin? plugin = _plugin;
-    if (plugin == null) return;
-    if (await _allowedPreferences() == null) return;
-    await plugin.show(
-      id: _ongoingFocusNotificationId,
-      title: _l10n.notificationOngoingTitle(cyclePosition),
-      notificationDetails: NotificationDetails(android: _ongoingAndroidDetails(endAtUtc: endAtUtc)),
-    );
+  /// Odak seansının kilit ekranındaki yüzü (SPEC Ekran 12 "Kalıcı",
+  /// DECISIONS R12). Bildirim **yerel tarafta** çiziliyor
+  /// (`FocusLiveNotifier.kt`): kilit ekranındaki Duraklat / Devam / Bitir
+  /// düğmeleri uygulamayı açmadan çalışsın diye. Kalan süreyi sistemin
+  /// kronometresi sayıyor — saniye güncellemesi, ön plan servisi, wakelock
+  /// yok. Yerel taraf kalıcı faz kaydını (`pomodoro_active_phase_v1`) okuyor;
+  /// çağıran kaydı **önce** yazmış olmalı.
+  ///
+  /// [focusMinutes] / [breakMinutes], kilit ekranından sürdürülen seansın
+  /// bitiş bildirimi için: o durumda uygulamanın kendi zamanlaması
+  /// iptal edilmiş oluyor ve haberi yerel alarm veriyor.
+  Future<void> showOngoingFocus({
+    required int cyclePosition,
+    DateTime? endAtUtc,
+    int? focusMinutes,
+    int? breakMinutes,
+  }) async {
+    if (_plugin == null) return;
+    final NotificationPreferences? preferences = await _allowedPreferences();
+    if (preferences == null) return;
+    await _live.render(_liveTexts(preferences, focusMinutes: focusMinutes, breakMinutes: breakMinutes));
   }
 
+  /// Duraklatılmış odak — bildirim kaybolmuyor, "Devam" düğmesiyle kalıyor.
+  Future<void> showPausedFocus({required int cyclePosition, int? focusMinutes, int? breakMinutes}) =>
+      showOngoingFocus(cyclePosition: cyclePosition, focusMinutes: focusMinutes, breakMinutes: breakMinutes);
+
   Future<void> cancelOngoingFocus() async {
+    // Eski sürümlerin eklentiyle gösterdiği kalıcı bildirim aynı kimlikte;
+    // eklenti iptali onu da, yerel olanı da kaldırıyor.
     await _plugin?.cancel(id: _ongoingFocusNotificationId);
+    if (_plugin != null) await _live.cancel();
+  }
+
+  Map<String, Object> _liveTexts(NotificationPreferences preferences, {int? focusMinutes, int? breakMinutes}) {
+    final bool silent = !preferences.soundEnabled;
+    return <String, Object>{
+      'channelName': _l10n.notificationChannelOngoingName,
+      'channelDescription': _l10n.notificationChannelOngoingDescription,
+      // Yerel taraf `%s`i döngü konumu / kalan süreyle dolduruyor; çeviri
+      // dizesinin kendisi tek kaynak kalıyor.
+      'runningTitle': _l10n.notificationOngoingTitle(FocusLiveChannel.placeholder),
+      'pausedTitle': _l10n.notificationOngoingPausedTitle(FocusLiveChannel.placeholder),
+      'runningBody': _l10n.notificationOngoingRunningBody,
+      'remainingTemplate': _l10n.notificationOngoingRemaining(FocusLiveChannel.placeholder),
+      'actionPause': _l10n.notificationActionPause,
+      'actionResume': _l10n.notificationActionResume,
+      'actionStop': _l10n.notificationActionStop,
+      'endTitle': _l10n.notificationSessionEndTitle,
+      if (focusMinutes != null && breakMinutes != null)
+        'endBody': _l10n.notificationSessionEndBody(focusMinutes, breakMinutes),
+      'endChannelId': silent ? 'session_end_silent' : 'session_end',
+      'endChannelName':
+          silent ? _l10n.notificationChannelSessionEndSilentName : _l10n.notificationChannelSessionEndName,
+      'endChannelDescription': silent
+          ? _l10n.notificationChannelSessionEndSilentDescription
+          : _l10n.notificationChannelSessionEndDescription,
+      'endSilent': silent,
+    };
   }
 
   /// SPEC.md Ekran 12 "Seri riski" — her gün 21:00 TSİ, yalnızca bugün

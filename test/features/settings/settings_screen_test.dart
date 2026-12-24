@@ -282,11 +282,11 @@ void main() {
     expect(settings.soundEnabled, isTrue);
     expect(settings.hapticEnabled, isTrue);
     // Satırın anahtarı da yeni durumu gösteriyor (gerçek `Switch`,
-    // PROJE_INCELEME §5.5); ilk anahtar Bildirimler, diğerleri açık kalıyor.
-    final List<Switch> switches = tester.widgetList<Switch>(find.byType(Switch)).toList();
-    expect(switches, hasLength(5));
-    expect(switches.first.value, isFalse);
-    expect(switches.skip(1).every((Switch s) => s.value), isTrue);
+    // PROJE_INCELEME §5.5). Sıra: Bildirimler, Ses, Titreşim, Ekran açık,
+    // Seri hatırlatması, Haftalık kapanış. "Ekran açık" varsayılan kapalı
+    // (DECISIONS R12); dokunuş yalnızca Bildirimler'i kapattı.
+    final List<bool> values = tester.widgetList<Switch>(find.byType(Switch)).map((Switch s) => s.value).toList();
+    expect(values, <bool>[false, true, true, false, true, true]);
 
     await _disposeTree(tester);
   });
@@ -294,7 +294,8 @@ void main() {
   testWidgets('anahtarın kendisine dokunmak da ayarı yazıyor', (WidgetTester tester) async {
     final AppDatabase database = await _pumpSettings(tester);
 
-    // Sıra: Bildirimler, Ses, Titreşim, Seri hatırlatması, Haftalık kapanış.
+    // Sıra: Bildirimler, Ses, Titreşim, Ekran açık, Seri hatırlatması,
+    // Haftalık kapanış.
     await tester.tap(find.byType(Switch).at(1));
     await _settle(tester);
 
@@ -302,6 +303,20 @@ void main() {
     expect(settings.soundEnabled, isFalse);
     expect(settings.notificationsEnabled, isTrue);
 
+    await _disposeTree(tester);
+  });
+
+  // DECISIONS R12: odakta ekranı açık tutmak bir tercih, varsayılanı kapalı —
+  // sayaç kilit ekranında akıyor, 25 dakika açık ekran pili yemiyor.
+  testWidgets('ekranı açık tut varsayılan kapalı, dokununca açılıyor', (WidgetTester tester) async {
+    final AppDatabase database = await _pumpSettings(tester);
+
+    expect((await _read(tester, database.appSettingsDao.getSettings)).keepScreenOn, isFalse);
+
+    await tester.tap(find.text('Odakta ekran açık kalsın'));
+    await _settle(tester);
+
+    expect((await _read(tester, database.appSettingsDao.getSettings)).keepScreenOn, isTrue);
     await _disposeTree(tester);
   });
 

@@ -21,6 +21,13 @@
         android:baselineAligned="false"
         android:orientation="horizontal">
 
+        <!-- Seans surerken sinav adinin yerini aliyor (ayni satir, ayni agirlik). -->
+        <include
+            layout="@layout/widget_live_strip"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1" />
+
         <TextView
             android:id="@+id/widget_strip_exam"
             android:text="@string/widget_pick_exam"

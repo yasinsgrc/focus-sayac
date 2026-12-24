@@ -27,6 +27,8 @@ class FocusPalette(context: Context) {
 
     /** Tamamlanma rolu - halka widgetindeki "bugun kac pomodoro" yayi. */
     @ColorInt val mint: Int = context.getColor(R.color.focus_mint)
+    @ColorInt val rose: Int = context.getColor(R.color.focus_rose)
+    @ColorInt val mintDeep: Int = context.getColor(R.color.focus_mint_deep)
 
     @ColorInt val neutral300: Int = context.getColor(R.color.focus_neutral_300)
     @ColorInt val neutral400: Int = context.getColor(R.color.focus_neutral_400)

@@ -72,4 +72,12 @@
     <string name="widget_flame_top">En üst kademe</string>
     <string name="widget_flame_label">Meşale</string>
     <string name="widget_flame_description">Biriken odak saatinle büyüyen meşalen</string>
+    <!-- Suren seansin canli satiri (DECISIONS R12). Kalan sureyi sistemin
+         kronometresi sayiyor; uygulama saniye basi bir sey yazmiyor. -->
+    <string name="widget_live_focus">ODAK</string>
+    <string name="widget_live_paused">DURAKLADI</string>
+    <string name="widget_live_break">MOLA</string>
+    <string name="widget_live_done">BİTTİ</string>
+    <string name="widget_live_done_value">uygulamayı aç</string>
+    <string name="widget_live_ring_label">Süren odak seansı</string>
 </resources>

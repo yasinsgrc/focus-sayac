@@ -6,6 +6,7 @@ import android.graphics.Canvas
 import android.graphics.Color
 import android.graphics.LinearGradient
 import android.graphics.Paint
+import android.graphics.Path
 import android.graphics.RadialGradient
 import android.graphics.RectF
 import android.graphics.Shader
@@ -27,6 +28,9 @@ object FlameRenderer {
     private const val BODY_TIP = 0xFFFFF3D8.toInt()
     private const val CORE = 0xFFFFFAF0.toInt()
     private const val EMBER = 0xFFCC5A10.toInt()
+    private const val INNER_ROOT = 0xFFE5640F.toInt()
+    private const val INNER_MID = 0xFFFF9A2E.toInt()
+    private const val INNER_TIP = 0x00FFC566
 
     fun render(
         context: Context,
@@ -71,19 +75,7 @@ object FlameRenderer {
             )
         }
 
-        paint.shader = LinearGradient(
-            centerX, bottom, centerX, top,
-            intArrayOf(BODY_ROOT, BODY_MID, BODY_TIP),
-            floatArrayOf(0f, 0.56f, 1f),
-            Shader.TileMode.CLAMP,
-        )
-        canvas.drawRoundRect(
-            RectF(centerX - bodyWidth / 2f, top, centerX + bodyWidth / 2f, bottom),
-            bodyWidth / 2f,
-            bodyHeight * 0.42f,
-            paint,
-        )
-        paint.shader = null
+        drawTongues(canvas, paint, centerX, bottom, bodyWidth, bodyHeight)
 
         // Ic cekirdek - govdenin icinde kaldigi icin her iki temada da ayni.
         paint.color = withAlpha(CORE, 0xF2)
@@ -98,6 +90,53 @@ object FlameRenderer {
         )
 
         return bitmap
+    }
+
+    /**
+     * Alev silueti - `flame_widget.dart` icindeki `_FlameBodyPainter`in birebir
+     * portu (dis dil + ic sicak dil). Odak ekraninin alevi ile widget'inki ayni
+     * kontur: eskiden burada yuvarlak koseli bir dikdortgen vardi.
+     *
+     * [bottom] kutunun tabani, [bodyWidth] x [bodyHeight] kutunun olcusu.
+     */
+    fun drawTongues(
+        canvas: Canvas,
+        paint: Paint,
+        centerX: Float,
+        bottom: Float,
+        bodyWidth: Float,
+        bodyHeight: Float,
+    ) {
+        val left = centerX - bodyWidth / 2f
+        val top = bottom - bodyHeight
+        paint.shader = LinearGradient(
+            centerX, bottom, centerX, top,
+            intArrayOf(BODY_ROOT, BODY_MID, BODY_TIP),
+            floatArrayOf(0f, 0.56f, 1f),
+            Shader.TileMode.CLAMP,
+        )
+        canvas.drawPath(tongue(left, top, bodyWidth, bodyHeight, inset = 0f, lean = -0.06f), paint)
+        paint.shader = LinearGradient(
+            centerX, bottom, centerX, top,
+            intArrayOf(INNER_ROOT, INNER_MID, INNER_TIP),
+            floatArrayOf(0f, 0.55f, 1f),
+            Shader.TileMode.CLAMP,
+        )
+        canvas.drawPath(tongue(left, top, bodyWidth, bodyHeight, inset = 0.2f, lean = 0.04f), paint)
+        paint.shader = null
+    }
+
+    private fun tongue(left: Float, top: Float, w: Float, h: Float, inset: Float, lean: Float): Path {
+        fun x(v: Float) = left + w * (inset + v * (1 - 2 * inset))
+        fun y(v: Float) = top + h * (inset * 1.6f + v * (1 - inset * 1.6f))
+        return Path().apply {
+            moveTo(x(0.5f), y(1f))
+            cubicTo(x(0.06f), y(1f), x(-0.02f), y(0.66f), x(0.16f), y(0.44f))
+            cubicTo(x(0.28f), y(0.29f), x(0.3f + lean), y(0.17f), x(0.47f + lean), y(0f))
+            cubicTo(x(0.6f + lean), y(0.18f), x(0.95f), y(0.36f), x(0.94f), y(0.66f))
+            cubicTo(x(0.93f), y(0.88f), x(0.76f), y(1f), x(0.5f), y(1f))
+            close()
+        }
     }
 
     private fun withAlpha(color: Int, alpha: Int): Int =

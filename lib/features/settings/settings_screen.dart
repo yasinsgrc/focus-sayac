@@ -241,6 +241,16 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                       toggleValue: settings.hapticEnabled,
                       onTap: () => _write(AppSettingsTableCompanion(hapticEnabled: Value<bool>(!settings.hapticEnabled))),
                     ),
+                    // Varsayılan kapalı (DECISIONS R12): sayaç kilit ekranında.
+                    _SettingsRow(
+                      icon: AppIconsDuotone.lightning,
+                      iconColor: colors.accent400,
+                      label: l10n.settingsKeepScreenOn,
+                      value: '',
+                      valueColor: colors.neutral500,
+                      toggleValue: settings.keepScreenOn,
+                      onTap: () => _write(AppSettingsTableCompanion(keepScreenOn: Value<bool>(!settings.keepScreenOn))),
+                    ),
                     _SettingsRow(
                       icon: AppIconsDuotone.flame,
                       iconColor: colors.ember,

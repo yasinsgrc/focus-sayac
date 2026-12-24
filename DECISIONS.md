@@ -4276,3 +4276,63 @@ renginden saydamına geçen bir alt şerit (`BottomNavScrim`) eklendi.
 **Yazı tipi.** Denetlendi: Dart tarafında tek aile Poppins (400–700), ham
 `fontFamily` yok, desteklenmeyen ağırlık (w800/w900) kullanılmıyor; Kotlin
 widget'ları `R.font.poppins_*`.
+
+## R12 — Kilit ekranında sayaç, canlı widget'lar, kutlama hareketleri (24 Aralık 2026)
+
+**Ekran artık açık tutulmuyor (varsayılan).** Odak seansı boyunca wakelock
+25 dakika ekranı ve parlaklığı açık tutuyordu; kullanıcının dediği gibi
+"herkes telefonu açık bekleyemez, şarjı yer". `keepScreenOn` (DB v7, varsayılan
+`false`) Ekran 07'de "Odakta ekran açık kalsın" anahtarı; masada telefonu açık
+tutmak isteyen açıyor. Göç mevcut kurulumlara da `false` veriyor. İpucu satırı
+duruma göre: "Ekranı kilitleyebilirsin · sayaç kilit ekranında" / "Ekran açık
+kalır · bitişte bildirim kurulu" / "Bildirimler kapalı · bitişte uyarı yok".
+
+**Kalıcı bildirim yerel tarafa taşındı (`android/.../live/`).** Kilit
+ekranındaki Duraklat / Devam / Bitir düğmeleri uygulamayı açmadan çalışmalı.
+`flutter_local_notifications`un UI'sız eylemleri her dokunuşta ayrı bir
+Flutter motoru başlatıyor; bunun yerine bir `BroadcastReceiver` kalıcı faz
+kaydını (`pomodoro_active_phase_v1`, Dart'ın `_encodePhase` biçimiyle birebir)
+günceller ve bildirimi yeniden çizer. Kalan süreyi sistem kronometresi sayıyor
+(`setUsesChronometer` + `chronometerCountDown`, `setTimeoutAfter` bitişte
+kaldırıyor) — saniye güncellemesi, ön plan servisi, wakelock yok.
+- Kanal `focus_live`, `IMPORTANCE_DEFAULT` ama sessiz: eski `ongoing_focus`
+  (`LOW`) kilit ekranında "sessiz bildirim" sayılıp gizleniyordu; eski kanal
+  silinir. Görünürlük `PUBLIC`.
+- Android 16: `android.requestPromotedOngoing` ile canlı güncelleme isteniyor
+  (`POST_PROMOTED_NOTIFICATIONS`, normal izin).
+- Duraklat: eklentinin kurduğu bitiş alarmı (1001) yerel olarak iptal ediliyor
+  (`OdaqFlnBridge`, eklentinin `cancelNotification`ının birebir karşılığı —
+  eklenti paketinde, çünkü önbellek temizliği paket içi bir metot; eklenti
+  değişirse derleme kırılır). Devam: bitişi yerel alarm (`FocusEndReceiver`)
+  haber veriyor; metinler Dart'tan (ARB tek kaynak) önceden gönderiliyor.
+- Bitir: yerel taraf veritabanına dokunamıyor; anı
+  `pomodoro_external_stop_v1`e yazıyor ve uygulama öne gelince
+  `PomodoroController.syncExternalChanges` seansı o anla, tamamlanmamış
+  kapatıyor (uygulamadaki "X" ile aynı sonuç). Soğuk açılışta da uygulanıyor.
+- Uygulama öne gelince (`HomeWidgetSyncScope`, Ekran 03) kayıt `reload()` ile
+  yeniden okunuyor; yalnızca odak↔odak farkı dışarıdan kabul ediliyor.
+- Uygulamada duraklatılan seansın bildirimi artık kaybolmuyor; kalan süre ve
+  "Devam" ile kalıyor.
+
+**Widget'lar seansı canlı gösteriyor.** Anlık görüntüye `sessionPhase`,
+`sessionEndUtcMillis`, `sessionRemainingSec`, `sessionPlannedSec`,
+`sessionCycle` eklendi; kilit ekranı eylemleri bunları yerel taraftan da
+yazıyor. Altı widget'ta ortak canlı satır (`widget_live_strip.xml`): durum
+etiketi + RemoteViews `Chronometer` (launcher sayıyor, widget saniye başı
+çizilmiyor). Halka ve Panorama seans sürerken Ekran 03'ün halkasını çiziyor
+(`SessionRingRenderer`: 60 dakika çentiği, gradyanlı yay, parlayan uç, ortada
+alev). Alev widget'ı odak ekranındaki siluete geçti (`FlameRenderer.drawTongues`,
+`_FlameBodyPainter`ın portu); sözleşme testi ucun eğik olduğu için alev
+tepesini tüm sütunlarda arıyor. Seans sayarken tazeleme bir sonraki dakikaya
+ya da bitişe kuruluyor — `RTC`, cihazı uyandırmıyor. Seans sürerken her widget
+odak ekranını açıyor. Hata: Meşale widget'ı saat başı tazeleme listesinde
+yoktu, eklendi.
+
+**Hareketler.** Kutlama dialogları (rozet, kademe, seri): sönen geniş radyal
+hâle (bantlanıyordu ve "bir şey oldu" demiyordu) yerine tek seferlik
+`CelebrationBurst` — iki halka dalgası + 14 kıvılcım, 1.1 sn, sabit açılar
+(test kararlılığı), blur yok; simge `CelebrationPop` ile oturuyor; statik zemin
+düz renk. Ekran 03: duraklat/devamda halka köz ile gri arasında 600 ms geçiyor
+(alevin solmasıyla aynı), tam soğukta önceki düz renk halka. Ekran 02: halka ve
+emek yayı açılışta boştan doluyor (`begin: 0`, yalnızca ilk kurulum). Hepsi
+"hareketi azalt"a uyuyor.

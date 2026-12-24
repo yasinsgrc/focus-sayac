@@ -1,5 +1,6 @@
 package com.app.odaq.widget
 
+import android.view.View
 import android.widget.RemoteViews
 import com.app.odaq.R
 
@@ -13,9 +14,18 @@ class PanoramaWidgetProvider : BaseFocusWidgetProvider() {
     override val rootId: Int = R.id.widget_panorama_root
 
     override fun bind(render: WidgetRenderContext, views: RemoteViews) {
+        val session = render.snapshot.session
         views.setImageViewBitmap(
             R.id.widget_panorama_ring,
-            RingRenderer.render(
+            if (session.isActive) {
+                // Seans surerken halka odak ekraninin halkasi (R12).
+                SessionRingRenderer.render(
+                    context = render.context,
+                    sizePx = render.px(RING_SIZE_DP),
+                    progress = session.progress(render.nowMillis),
+                    mode = sessionRingMode(session),
+                )
+            } else RingRenderer.render(
                 context = render.context,
                 sizePx = render.px(RING_SIZE_DP),
                 progressRatio = render.ratio,
@@ -38,6 +48,8 @@ class PanoramaWidgetProvider : BaseFocusWidgetProvider() {
         )
         views.setTextViewText(R.id.widget_panorama_name, render.examLine())
         views.setTextViewText(R.id.widget_panorama_date, render.examDateLine())
+        val live = LiveSessionBinder.bind(render, views, centered = false)
+        views.setViewVisibility(R.id.widget_panorama_date, if (live) View.GONE else View.VISIBLE)
         views.setTextViewText(R.id.widget_panorama_streak, render.streakLine())
         views.setImageViewBitmap(
             R.id.widget_panorama_spark,

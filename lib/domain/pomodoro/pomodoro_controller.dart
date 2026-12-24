@@ -27,6 +27,11 @@ import 'pomodoro_stats_providers.dart';
 /// öldürülüp açıldığında aktif seans kurtarılıyor" gereği.
 const String kPomodoroPhasePrefsKey = 'pomodoro_active_phase_v1';
 
+/// Kilit ekranındaki "Bitir" düğmesinin bıraktığı an (ISO-8601, UTC).
+/// Yerel alıcı (`FocusActionReceiver.kt`) veritabanına dokunamıyor; seansı
+/// [PomodoroController.syncExternalChanges] bu anla kapatıyor.
+const String kPomodoroExternalStopPrefsKey = 'pomodoro_external_stop_v1';
+
 /// Molada en fazla kaç kez "5 dk ekle" kullanılabilir (SPEC.md Ekran 09).
 const int kMaxBreakExtensions = 2;
 
@@ -62,6 +67,11 @@ class PomodoroController extends Notifier<PomodoroPhase> {
   PomodoroPhase build() {
     final PomodoroPhase restored = _restoreFromPrefs() ?? const PomodoroPhase.idle();
     _lastCheckedNowUtc = DateTime.now().toUtc();
+    // Uygulama kapalıyken kilit ekranından bitirilmiş bir seans: satır ilk
+    // fırsatta kapatılıyor (build senkron, yazım değil).
+    if (_prefs.containsKey(kPomodoroExternalStopPrefsKey)) {
+      Future<void>.microtask(syncExternalChanges);
+    }
     return restored;
   }
 
@@ -171,6 +181,8 @@ class PomodoroController extends Notifier<PomodoroPhase> {
     await _notifications.showOngoingFocus(
       cyclePosition: cyclePosition,
       endAtUtc: startedAt.add(Duration(seconds: plannedSec)),
+      focusMinutes: focusMinutes,
+      breakMinutes: breakMinutes,
     );
     await _haptic();
   }
@@ -195,7 +207,14 @@ class PomodoroController extends Notifier<PomodoroPhase> {
       );
       await _persist();
       await _notifications.cancelFocusSessionEnd();
-      await _notifications.cancelOngoingFocus();
+      // Duraklatılan seans kilit ekranından kaybolmuyor: kalan süre ve
+      // "Devam" düğmesiyle kalıyor (DECISIONS R12).
+      final AppSettingsTableData settings = await ref.read(appSettingsDaoProvider).getSettings();
+      await _notifications.showPausedFocus(
+        cyclePosition: current.cyclePosition,
+        focusMinutes: current.plannedDurationSec ~/ 60,
+        breakMinutes: isLongBreakFor(current.cyclePosition) ? settings.longBreakMinutes : settings.shortBreakMinutes,
+      );
       await _haptic();
       return;
     }
@@ -227,14 +246,46 @@ class PomodoroController extends Notifier<PomodoroPhase> {
       await _notifications.showOngoingFocus(
         cyclePosition: current.cyclePosition,
         endAtUtc: virtualStart.add(Duration(seconds: current.plannedDurationSec)),
+        focusMinutes: current.plannedDurationSec ~/ 60,
+        breakMinutes: breakMinutes,
       );
       await _haptic();
     }
   }
 
+  /// Kilit ekranındaki Duraklat / Devam / Bitir düğmeleri faz kaydını
+  /// uygulamanın dışında değiştiriyor (`FocusActionReceiver.kt`). Uygulama
+  /// öne geldiğinde bu metot kaydı yeniden okuyup durumu ona eşitliyor;
+  /// "Bitir" bırakılmışsa seansı o anla, tamamlanmamış olarak kapatıyor.
+  ///
+  /// `reload()` şart: `SharedPreferences` değerleri bellekte önbellekliyor ve
+  /// yerel tarafın yazdığını kendiliğinden görmüyor.
+  Future<void> syncExternalChanges() async {
+    await _prefs.reload();
+    final String? stopRaw = _prefs.getString(kPomodoroExternalStopPrefsKey);
+    if (stopRaw != null) {
+      await _prefs.remove(kPomodoroExternalStopPrefsKey);
+      final PomodoroPhase persisted = _restoreFromPrefs() ?? state;
+      if (persisted is PomodoroFocusRunning || persisted is PomodoroFocusPaused) {
+        state = persisted;
+        await cancelFocusSession(endedAtUtc: DateTime.tryParse(stopRaw)?.toUtc());
+      }
+      return;
+    }
+    final PomodoroPhase? persisted = _restoreFromPrefs();
+    if (persisted == null || persisted == state) return;
+    // Yalnızca odak ↔ odak geçişleri dışarıdan gelebilir (Duraklat / Devam);
+    // başka bir fark uygulamanın kendi yazımıdır ve ezilmemeli.
+    final bool externalFocusChange = (persisted is PomodoroFocusRunning || persisted is PomodoroFocusPaused) &&
+        (state is PomodoroFocusRunning || state is PomodoroFocusPaused);
+    if (!externalFocusChange) return;
+    state = persisted;
+    _lastCheckedNowUtc = DateTime.now().toUtc();
+  }
+
   /// Ekran 03'ün "X" düğmesi → Ekran 10 onayından sonra çağrılır. Seans
   /// `completed = false` ile kapanır; rozet/seri sayılmaz (SPEC Ekran 10).
-  Future<void> cancelFocusSession() async {
+  Future<void> cancelFocusSession({DateTime? endedAtUtc}) async {
     final PomodoroPhase current = state;
     final int? sessionId = switch (current) {
       final PomodoroFocusRunning r => r.sessionId,
@@ -245,7 +296,7 @@ class PomodoroController extends Notifier<PomodoroPhase> {
     await ref.read(pomodoroSessionDaoProvider).finishSession(
           id: sessionId,
           completed: false,
-          endedAt: DateTime.now().toUtc(),
+          endedAt: endedAtUtc ?? DateTime.now().toUtc(),
         );
     state = const PomodoroPhase.idle();
     await _clearPersisted();

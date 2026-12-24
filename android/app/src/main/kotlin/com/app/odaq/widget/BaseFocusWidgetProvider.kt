@@ -54,11 +54,14 @@ abstract class BaseFocusWidgetProvider : HomeWidgetProvider() {
         for (widgetId in appWidgetIds) {
             val views = RemoteViews(context.packageName, layoutId)
             bind(render, views)
-            views.setOnClickPendingIntent(rootId, launchIntent(context, route(render)))
+            // Seans surerken her widget odak ekranina goturuyor: kullanicinin o
+            // an aradigi sey geri sayim ya da rozetler degil, suren seans.
+            val path = if (render.snapshot.session.isActive) WidgetRoutes.FOCUS else route(render)
+            views.setOnClickPendingIntent(rootId, launchIntent(context, path))
             appWidgetManager.updateAppWidget(widgetId, views)
         }
 
-        RefreshScheduler.armNextHour(context)
+        RefreshScheduler.arm(context)
     }
 
     override fun onDisabled(context: Context) {

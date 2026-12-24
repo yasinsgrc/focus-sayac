@@ -1,5 +1,6 @@
 package com.app.odaq.widget
 
+import android.view.View
 import android.widget.RemoteViews
 import com.app.odaq.R
 
@@ -14,6 +15,9 @@ class StripWidgetProvider : BaseFocusWidgetProvider() {
 
     override fun bind(render: WidgetRenderContext, views: RemoteViews) {
         views.setTextViewText(R.id.widget_strip_exam, render.examLine())
+        // Seans surerken sinav adinin yerinde canli satir; kalan gun sagda kaliyor.
+        val live = LiveSessionBinder.bind(render, views, centered = false)
+        views.setViewVisibility(R.id.widget_strip_exam, if (live) View.GONE else View.VISIBLE)
         views.setTextViewText(R.id.widget_strip_value, render.compactRemaining())
         views.setTextColor(
             R.id.widget_strip_value,

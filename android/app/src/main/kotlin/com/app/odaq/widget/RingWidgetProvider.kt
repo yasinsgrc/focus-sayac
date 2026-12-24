@@ -1,5 +1,6 @@
 package com.app.odaq.widget
 
+import android.view.View
 import android.widget.RemoteViews
 import com.app.odaq.R
 
@@ -13,6 +14,35 @@ class RingWidgetProvider : BaseFocusWidgetProvider() {
     override val rootId: Int = R.id.widget_ring_root
 
     override fun bind(render: WidgetRenderContext, views: RemoteViews) {
+        val session = render.snapshot.session
+        if (session.isActive) {
+            // Seans surerken govde odak ekraninin halkasi + alevi; altta canli
+            // sayac. Sinav adi ve aliskanlik satiri yer acmak icin gizleniyor.
+            views.setImageViewBitmap(
+                R.id.widget_ring_image,
+                SessionRingRenderer.render(
+                    context = render.context,
+                    sizePx = render.px(RING_SIZE_DP),
+                    progress = session.progress(render.nowMillis),
+                    mode = sessionRingMode(session),
+                ),
+            )
+            views.setContentDescription(
+                R.id.widget_ring_image,
+                render.context.getString(R.string.widget_live_ring_label),
+            )
+            LiveSessionBinder.bind(render, views, centered = true)
+            views.setViewVisibility(R.id.widget_ring_exam, View.GONE)
+            views.setViewVisibility(R.id.widget_ring_habit, View.GONE)
+            return
+        }
+        LiveSessionBinder.bind(render, views, centered = true)
+        views.setViewVisibility(R.id.widget_ring_exam, View.VISIBLE)
+        views.setViewVisibility(R.id.widget_ring_habit, View.VISIBLE)
+        views.setContentDescription(
+            R.id.widget_ring_image,
+            render.context.getString(R.string.widget_ring_label),
+        )
         views.setImageViewBitmap(
             R.id.widget_ring_image,
             RingRenderer.render(

@@ -1,5 +1,6 @@
 package com.app.odaq.widget
 
+import android.view.View
 import android.widget.RemoteViews
 import com.app.odaq.R
 
@@ -33,6 +34,8 @@ class FlameWidgetProvider : BaseFocusWidgetProvider() {
             R.id.widget_flame_tier,
             context.getString(FlameTierLadder.nameResFor(status.tier.index)),
         )
+        val live = LiveSessionBinder.bind(render, views, centered = true)
+        views.setViewVisibility(R.id.widget_flame_next, if (live) View.GONE else View.VISIBLE)
         views.setProgressBar(
             R.id.widget_flame_progress,
             100,

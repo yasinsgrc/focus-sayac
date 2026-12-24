@@ -4,6 +4,7 @@ import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'package:focussayac/domain/time/duration_formatter.dart';
+import 'package:focussayac/services/notifications/focus_live_channel.dart';
 import 'package:focussayac/services/notifications/notification_service.dart';
 
 import '../../support/localized_test_app.dart';
@@ -31,6 +32,7 @@ void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
   late List<MethodCall> calls;
+  late List<MethodCall> liveCalls;
 
   /// `SCHEDULE_EXACT_ALARM` verilmemiş bir cihazı taklit eder: Android 12+
   /// bu izin olmadan kesin alarm kurmayı `exact_alarms_not_permitted` ile
@@ -45,6 +47,14 @@ void main() {
     debugDefaultTargetPlatformOverride = TargetPlatform.android;
     AndroidFlutterLocalNotificationsPlugin.registerWith();
     calls = <MethodCall>[];
+    liveCalls = <MethodCall>[];
+    TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger.setMockMethodCallHandler(
+      const MethodChannel(FocusLiveChannel.channelName),
+      (MethodCall call) async {
+        liveCalls.add(call);
+        return null;
+      },
+    );
     TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger.setMockMethodCallHandler(
       _channel,
       (MethodCall call) async {
@@ -64,6 +74,8 @@ void main() {
 
   tearDown(() {
     TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger.setMockMethodCallHandler(_channel, null);
+    TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+        .setMockMethodCallHandler(const MethodChannel(FocusLiveChannel.channelName), null);
     debugDefaultTargetPlatformOverride = null;
   });
 
@@ -78,6 +90,7 @@ void main() {
     );
     await service.initialize();
     calls.clear();
+    liveCalls.clear();
     return service;
   }
 
@@ -99,35 +112,43 @@ void main() {
   Iterable<MethodCall> sends() =>
       calls.where((MethodCall call) => call.method == 'show' || call.method == 'zonedSchedule');
 
-  // PROJE_INCELEME §5.3: kalıcı bildirim kilit ekranında kalan süreyi
-  // sistemin kendi geri sayımıyla gösteriyor; uygulama saniye başı
-  // güncelleme yapmıyor.
-  test('kalıcı odak bildirimi bitişe sistem geri sayımı kuruyor', () async {
+  // DECISIONS R12: kalıcı odak bildirimi yerel tarafta çiziliyor
+  // (`FocusLiveNotifier.kt`) — kilit ekranından Duraklat / Devam / Bitir
+  // uygulamayı açmadan çalışsın diye. Dart tarafı yalnızca metinleri
+  // gönderiyor; kalan süreyi sistem kronometresi sayıyor.
+  test('kalıcı odak bildirimi yerel köprüye metinleriyle gidiyor', () async {
     final NotificationService service = await serviceWith(notificationsEnabled: true);
-    final DateTime endAt = DateTime.utc(2027, 1, 10, 12, 25);
 
-    await service.showOngoingFocus(cyclePosition: 2, endAtUtc: endAt);
+    await service.showOngoingFocus(
+      cyclePosition: 2,
+      endAtUtc: DateTime.utc(2027, 1, 10, 12, 25),
+      focusMinutes: 25,
+      breakMinutes: 5,
+    );
 
-    final MethodCall show = calls.singleWhere((MethodCall c) => c.method == 'show');
-    final Map<Object?, Object?> specifics =
-        (show.arguments as Map<Object?, Object?>)['platformSpecifics']! as Map<Object?, Object?>;
-    expect(specifics['ongoing'], isTrue);
-    expect(specifics['usesChronometer'], isTrue);
-    expect(specifics['chronometerCountDown'], isTrue);
-    expect(specifics['showWhen'], isTrue);
-    expect(specifics['when'], endAt.millisecondsSinceEpoch);
+    expect(calls.where((MethodCall c) => c.method == 'show'), isEmpty, reason: 'eklenti artık çizmiyor');
+    final MethodCall render = liveCalls.singleWhere((MethodCall c) => c.method == 'render');
+    final Map<Object?, Object?> texts = render.arguments as Map<Object?, Object?>;
+    expect(texts['runningTitle'], 'Odak · %s. pomodoro');
+    expect(texts['pausedTitle'], 'Duraklatıldı · %s. pomodoro');
+    expect(texts['remainingTemplate'], '%s kaldı');
+    expect(texts['actionPause'], 'Duraklat');
+    expect(texts['actionResume'], 'Devam');
+    expect(texts['actionStop'], 'Bitir');
+    expect(texts['endBody'], testL10n.notificationSessionEndBody(25, 5));
+    expect(texts['endChannelId'], 'session_end');
   });
 
-  test('bitiş verilmezse kalıcı bildirim saat göstermiyor', () async {
-    final NotificationService service = await serviceWith(notificationsEnabled: true);
+  test('bildirimler kapalıyken yerel köprü çağrılmıyor, iptal yine gidiyor', () async {
+    final NotificationService service = await serviceWith(notificationsEnabled: false);
 
     await service.showOngoingFocus(cyclePosition: 1);
+    await service.showPausedFocus(cyclePosition: 1);
+    expect(liveCalls.where((MethodCall c) => c.method == 'render'), isEmpty);
 
-    final MethodCall show = calls.singleWhere((MethodCall c) => c.method == 'show');
-    final Map<Object?, Object?> specifics =
-        (show.arguments as Map<Object?, Object?>)['platformSpecifics']! as Map<Object?, Object?>;
-    expect(specifics['usesChronometer'], isFalse);
-    expect(specifics['showWhen'], isFalse);
+    await service.cancelOngoingFocus();
+    await service.cancelFocusSessionEnd();
+    expect(liveCalls.map((MethodCall c) => c.method), <String>['cancel', 'cancelEndAlarm']);
   });
 
   // SPEC.md Ekran 07 "Bildirimler" ana anahtarı. Kapı tek noktada
@@ -155,8 +176,9 @@ void main() {
       calls.where((MethodCall call) => call.method == 'zonedSchedule').map(_idOf),
       containsAll(<int>[1001, 1004]),
     );
-    // kalıcı "Odak · n. pomodoro" + rozet
-    expect(calls.where((MethodCall call) => call.method == 'show'), hasLength(2));
+    // Rozet eklentiden; kalıcı "Odak · n. pomodoro" yerel köprüden (R12).
+    expect(calls.where((MethodCall call) => call.method == 'show'), hasLength(1));
+    expect(liveCalls.where((MethodCall call) => call.method == 'render'), hasLength(1));
   });
 
   // İptaller bilinçli olarak kapıdan muaf: kullanıcı seans sürerken

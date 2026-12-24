@@ -160,6 +160,11 @@ void main() {
       ),
     );
     await tester.pump();
+    // Geçişin ortası: halka soğuyor ama dolmuyor (tamamlanma değil).
+    await tester.pump(const Duration(milliseconds: 300));
+    expect(_ringPainter(tester).progress, lessThan(1));
+    // Köz → gri geçişi (R12) bitince düz renk halka.
+    await tester.pump(const Duration(milliseconds: 400));
 
     final SessionRingPainter painter = _ringPainter(tester);
     expect(painter.solidColor, isNotNull);

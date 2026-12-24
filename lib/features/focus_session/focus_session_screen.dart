@@ -161,11 +161,23 @@ class _FocusSessionScreenState extends ConsumerState<FocusSessionScreen> with Wi
   void initState() {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
-    // SPEC §6 kural 4 / Ekran 03 ipucu satırı "Ekran açık kalır" — odak ve
-    // mola aynı ekranda (Faz 5 kararı) olduğu için wakelock, bu widget
-    // ağaçtayken (idle'a dönene kadar) açık kalır.
-    unawaited(WakelockPlus.enable());
+    // Ekranı açık tutma artık bir **tercih** (Ekran 07, varsayılan kapalı —
+    // DECISIONS R12). Kalan süre kilit ekranındaki kalıcı bildirimde sistemin
+    // kendi geri sayımıyla akıyor; 25 dakika açık ekran pili yemesin.
+    // Tercih seans sırasında da değişebilir: `build` içindeki dinleyici
+    // durumu eşitliyor.
+    _syncWakelock(ref.read(appSettingsProvider).value?.keepScreenOn ?? false);
     _startTicker();
+  }
+
+  bool _wakelockHeld = false;
+
+  /// Wakelock'u istenen duruma getirir; aynı durum için platform çağrısı
+  /// yapmaz (tercih akışı her ayar yazımında yeniden yayınlıyor).
+  void _syncWakelock(bool want) {
+    if (want == _wakelockHeld) return;
+    _wakelockHeld = want;
+    unawaited(want ? WakelockPlus.enable() : WakelockPlus.disable());
   }
 
   void _startTicker() {
@@ -197,7 +209,13 @@ class _FocusSessionScreenState extends ConsumerState<FocusSessionScreen> with Wi
     switch (state) {
       case AppLifecycleState.resumed:
         setState(() => _nowUtc = DateTime.now().toUtc());
-        _startTicker();
+        // Kilit ekranından duraklatılmış/sürdürülmüş olabilir: önce kayıtla
+        // eşitle, yoksa ilk tik eski fazı tamamlamaya kalkardı.
+        unawaited(
+          ref.read(pomodoroControllerProvider.notifier).syncExternalChanges().whenComplete(() {
+            if (mounted) _startTicker();
+          }),
+        );
       case AppLifecycleState.inactive:
       case AppLifecycleState.hidden:
       case AppLifecycleState.paused:
@@ -211,7 +229,7 @@ class _FocusSessionScreenState extends ConsumerState<FocusSessionScreen> with Wi
     WidgetsBinding.instance.removeObserver(this);
     _ticker?.cancel();
     _completionTimer?.cancel();
-    unawaited(WakelockPlus.disable());
+    if (_wakelockHeld) unawaited(WakelockPlus.disable());
     super.dispose();
   }
 
@@ -219,6 +237,10 @@ class _FocusSessionScreenState extends ConsumerState<FocusSessionScreen> with Wi
   Widget build(BuildContext context) {
     final AppColors colors = Theme.of(context).extension<AppColors>()!;
     final PomodoroPhase phase = ref.watch(pomodoroControllerProvider);
+    ref.listen<bool>(
+      appSettingsProvider.select((AsyncValue<AppSettingsTableData> s) => s.value?.keepScreenOn ?? false),
+      (bool? _, bool keep) => _syncWakelock(keep),
+    );
 
     ref.listen<PomodoroPhase>(pomodoroControllerProvider, (PomodoroPhase? previous, PomodoroPhase next) {
       if (previous is PomodoroFocusRunning && next is PomodoroBreakRunning) {
@@ -391,11 +413,16 @@ class _FocusBody extends ConsumerWidget {
     // [_FocusHintLine]). "bitişte bildirim kurulu" cümlesi koşulsuz yazıldığı
     // sürece yanlış olabiliyordu — `NotificationService._allowedPreferences`
     // ana anahtar (Ekran 07 "Bildirimler") kapalıyken hiçbir bildirim kurmuyor.
-    final bool notificationsEnabled = ref.watch(appSettingsProvider).value?.notificationsEnabled ?? true;
-    final String hintLine = switch ((running, notificationsEnabled)) {
-      (false, _) => l10n.focusHintPaused,
-      (true, true) => l10n.focusHintRunning,
-      (true, false) => l10n.focusHintRunningNoNotification,
+    final AppSettingsTableData? settings = ref.watch(appSettingsProvider).value;
+    final bool notificationsEnabled = settings?.notificationsEnabled ?? true;
+    final bool keepScreenOn = settings?.keepScreenOn ?? false;
+    // Bildirim kapalıyken kilit ekranında sayaç da yok: "ekranı kapatabilirsin"
+    // demek yanlış olurdu, yalnızca uyarının olmadığı söyleniyor.
+    final String hintLine = switch ((running, notificationsEnabled, keepScreenOn)) {
+      (false, _, _) => l10n.focusHintPaused,
+      (true, true, false) => l10n.focusHintRunningLockScreen,
+      (true, true, true) => l10n.focusHintRunning,
+      (true, false, _) => l10n.focusHintRunningNoNotification,
     };
     // "reklam gizli" = "şu an reklam gösterilebilirdi ama odakta göstermiyoruz".
     // Premium/onaysız kullanıcıda reklam zaten istenmiyor; söylenecek bir şey yok.
@@ -481,23 +508,47 @@ class _FocusBody extends ConsumerWidget {
                         ? _CompletionRing(colors: colors)
                         : SettlingProgress(
                             progress: progress,
-                            builder: (BuildContext context, double ringProgress, Widget? _) => CustomPaint(
-                              size: const Size(330, 330),
-                              painter: running
-                                  ? SessionRingPainter(
-                                      progress: ringProgress,
-                                      colors: colors,
-                                      gradientColors: _focusRingGradient(colors),
-                                      gradientStops: const <double>[0, 0.62, 1],
-                                      tickColor: colors.ember,
-                                      headColor: colors.ember,
-                                    )
-                                  : SessionRingPainter(
+                            // Duraklat / devam halkayı bir anda boyamıyor: köz
+                            // tonu ile soğuk gri arasında kısa bir geçiş
+                            // (alevin solmasıyla aynı süre, R12). Hareketi
+                            // azalt açıkken doğrudan son hâl.
+                            builder: (BuildContext context, double ringProgress, Widget? _) =>
+                                TweenAnimationBuilder<double>(
+                              tween: Tween<double>(end: running ? 1 : 0),
+                              duration: AppMotion.respectingMotion(context, const Duration(milliseconds: 600)),
+                              curve: AppMotion.standard,
+                              builder: (BuildContext context, double warmth, Widget? _) {
+                                if (warmth <= 0) {
+                                  // Tam soğuk: "meşale soldu" — düz renk halka.
+                                  return CustomPaint(
+                                    size: const Size(330, 330),
+                                    painter: SessionRingPainter(
                                       progress: ringProgress,
                                       colors: colors,
                                       solidColor: colors.neutral700,
                                       tickColor: colors.neutral600,
                                     ),
+                                  );
+                                }
+                                final List<Color> hot = _focusRingGradient(colors);
+                                return CustomPaint(
+                                  size: const Size(330, 330),
+                                  painter: SessionRingPainter(
+                                    progress: ringProgress,
+                                    colors: colors,
+                                    gradientColors: <Color>[
+                                      for (final Color c in hot) Color.lerp(colors.neutral700, c, warmth)!,
+                                    ],
+                                    gradientStops: const <double>[0, 0.62, 1],
+                                    tickColor: Color.lerp(colors.neutral600, colors.ember, warmth),
+                                    // Parlayan uç yalnızca sıcakken: duraklamış
+                                    // halkada "akıyor" dememeli.
+                                    headColor: warmth > 0.5
+                                        ? colors.ember.withValues(alpha: (warmth - 0.5) * 2)
+                                        : null,
+                                  ),
+                                );
+                              },
                             ),
                           ),
                   ),

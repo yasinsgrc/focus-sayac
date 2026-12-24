@@ -25,12 +25,31 @@ object RefreshScheduler {
 
     private const val REQUEST_CODE = 7311
     private const val HOUR_MS = 3_600_000L
+    private const val MINUTE_MS = 60_000L
+    private const val HOME_WIDGET_PREFS = "HomeWidgetPreferences"
 
-    /** Bir sonraki tam saate alarm kurar. Var olan alarmin uzerine yazar. */
-    fun armNextHour(context: Context) {
+    /**
+     * Bir sonraki tazelemeyi kurar. Var olan alarmin uzerine yazar.
+     *
+     * Seans sayarken (DECISIONS R12) bir sonraki dakikaya ya da seansin
+     * bitisine, hangisi once gelirse: halka widget'inin ilerlemesi dakikada bir
+     * kipirdasin ve bitis aninda kronometre "BITTI"ye donsun. Alarm yine
+     * `RTC` - cihazi UYANDIRMIYOR; ekran kapaliyken hic calismiyor, ekran
+     * acilinca ilk firsatta bir kez calisiyor. Pil maliyeti yok denecek kadar az.
+     */
+    fun arm(context: Context) {
         val alarmManager =
             context.getSystemService(Context.ALARM_SERVICE) as? AlarmManager ?: return
-        alarmManager.set(AlarmManager.RTC, nextHourBoundary(), pendingIntent(context))
+        val now = System.currentTimeMillis()
+        val session = FocusWidgetSnapshot
+            .load(context.getSharedPreferences(HOME_WIDGET_PREFS, Context.MODE_PRIVATE))
+            .session
+        val target = if (session.counting(now)) {
+            minOf(session.endUtcMillis + 1_000L, now - now % MINUTE_MS + MINUTE_MS)
+        } else {
+            nextHourBoundary()
+        }
+        alarmManager.set(AlarmManager.RTC, target, pendingIntent(context))
     }
 
     fun cancel(context: Context) {

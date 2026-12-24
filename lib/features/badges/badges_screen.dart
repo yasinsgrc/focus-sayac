@@ -10,6 +10,7 @@ import '../../core/theme/app_motion.dart';
 import '../../core/theme/app_typography.dart';
 import '../../core/widgets/app_pill_button.dart';
 import '../../core/widgets/bottom_nav_bar.dart';
+import '../../core/widgets/celebration_burst.dart';
 import '../../core/widgets/rise_in.dart';
 import '../../core/widgets/rolling_number.dart';
 import '../../domain/badges/badge_definition.dart';
@@ -398,19 +399,20 @@ class _BadgeUnlockDialog extends StatelessWidget {
                 width: 112,
                 height: 112,
                 child: Stack(
+                  clipBehavior: Clip.none,
                   alignment: Alignment.center,
                   children: <Widget>[
                     // Tek seferlik halo yalnızca açılmış rozette: kilitli
                     // kartın dialogu bir bilgi ekranı, kutlanacak bir şey yok.
                     if (unlocked) _UnlockHalo(color: tint),
+                    // Düz, hafif bir zemin: geniş düşük alfalı radyal gradyan
+                    // 8 bitlik ekranda halka halka bantlanıyordu (R11, R12).
                     DecoratedBox(
                       decoration: BoxDecoration(
                         shape: BoxShape.circle,
-                        gradient: RadialGradient(
-                          colors: <Color>[glow, glow.withValues(alpha: 0)],
-                          stops: const <double>[0, 0.66],
-                        ),
+                        color: glow.withValues(alpha: glow.a * 0.36),
                       ),
+                      child: const SizedBox(width: 112, height: 112),
                     ),
                     DecoratedBox(
                       decoration: BoxDecoration(
@@ -419,7 +421,10 @@ class _BadgeUnlockDialog extends StatelessWidget {
                       ),
                       child: const SizedBox(width: 112, height: 112),
                     ),
-                    Icon(definition.icon, size: 52, color: unlockColor),
+                    if (unlocked)
+                      CelebrationPop(child: Icon(definition.icon, size: 52, color: unlockColor))
+                    else
+                      Icon(definition.icon, size: 52, color: unlockColor),
                   ],
                 ),
               ),
@@ -519,21 +524,7 @@ class _UnlockHalo extends StatelessWidget {
 
     return IgnorePointer(
       key: kBadgeUnlockHaloKey,
-      child: TweenAnimationBuilder<double>(
-        tween: Tween<double>(begin: 0.45, end: 0),
-        duration: duration,
-        curve: AppMotion.exit,
-        builder: (BuildContext context, double opacity, Widget? _) => DecoratedBox(
-          decoration: BoxDecoration(
-            shape: BoxShape.circle,
-            gradient: RadialGradient(
-              colors: <Color>[color.withValues(alpha: opacity), color.withValues(alpha: 0)],
-              stops: const <double>[0.28, 1],
-            ),
-          ),
-          child: const SizedBox(width: 112, height: 112),
-        ),
-      ),
+      child: CelebrationBurst(color: color),
     );
   }
 }

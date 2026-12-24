@@ -52,6 +52,12 @@
             android:textColor="@color/focus_neutral_400"
             android:textSize="11sp" />
 
+        <include
+            layout="@layout/widget_live_strip"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="6dp" />
+
         <TextView
             android:id="@+id/widget_panorama_streak"
             android:layout_width="match_parent"

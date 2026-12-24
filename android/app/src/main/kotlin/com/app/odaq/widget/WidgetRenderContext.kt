@@ -107,3 +107,10 @@ class WidgetRenderContext(
         val TR: Locale = Locale("tr", "TR")
     }
 }
+
+/** Seans fazinin halka cizim kipi - halka ve panorama ayni karari paylasiyor. */
+fun sessionRingMode(session: FocusWidgetSnapshot.Session): SessionRingRenderer.Mode = when {
+    session.isPaused -> SessionRingRenderer.Mode.PAUSED
+    session.isBreak -> SessionRingRenderer.Mode.BREAK
+    else -> SessionRingRenderer.Mode.FOCUS
+}

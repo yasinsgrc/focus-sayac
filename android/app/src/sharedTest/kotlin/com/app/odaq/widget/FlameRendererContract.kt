@@ -141,14 +141,19 @@ object FlameRendererContract {
     }
 
     /**
-     * Merkez sutununda ilk "dolu" pikselin y'si. Govdenin gradyani opak
-     * renklerden kuruluyor, hale ise her zaman yari saydam; SOLID esigi
-     * ikisini ayiriyor.
+     * Alevin ucunun y'si: herhangi bir sutundaki ilk "dolu" piksel. Govdenin
+     * gradyani opak renklerden kuruluyor, hale ise her zaman yari saydam;
+     * SOLID esigi ikisini ayiriyor.
+     *
+     * Eskiden yalnizca merkez sutununa bakiliyordu - govde simetrik bir
+     * hapti. Odak ekraniyla ayni alev silueti (R12) ucunu hafifce sola
+     * yatiriyor; uc merkez sutununda degil.
      */
     fun bodyTop(bitmap: Bitmap): Int {
-        val x = bitmap.width / 2
         for (y in 0 until bitmap.height) {
-            if (alphaAt(bitmap, x, y) >= SOLID) return y
+            for (x in 0 until bitmap.width) {
+                if (alphaAt(bitmap, x, y) >= SOLID) return y
+            }
         }
         return bitmap.height
     }

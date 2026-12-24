@@ -4,6 +4,7 @@ import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_motion.dart';
 import '../../../core/theme/app_typography.dart';
 import '../../../core/widgets/app_pill_button.dart';
+import '../../../core/widgets/celebration_burst.dart';
 import '../../../core/widgets/flame_widget.dart';
 import '../../../domain/flame/flame_tier.dart';
 import '../../../l10n/gen/app_localizations.dart';
@@ -76,24 +77,27 @@ class _FlameTierCelebrationDialog extends StatelessWidget {
                 width: 112,
                 height: 112,
                 child: Stack(
+                  clipBehavior: Clip.none,
                   alignment: Alignment.center,
                   children: <Widget>[
                     _CelebrationHalo(color: tint),
+                    // Düz, hafif bir zemin: geniş düşük alfalı radyal gradyan
+                    // 8 bitlik ekranda halka halka bantlanıyordu (R11, R12).
                     DecoratedBox(
                       decoration: BoxDecoration(
                         shape: BoxShape.circle,
-                        gradient: RadialGradient(
-                          colors: <Color>[glow, glow.withValues(alpha: 0)],
-                          stops: const <double>[0, 0.66],
-                        ),
+                        color: glow.withValues(alpha: glow.a * 0.36),
                       ),
+                      child: const SizedBox(width: 112, height: 112),
                     ),
                     DecoratedBox(
                       decoration:
                           BoxDecoration(shape: BoxShape.circle, border: Border.all(color: tint)),
                       child: const SizedBox(width: 112, height: 112),
                     ),
-                    FlameWidget(tier: tier, boxHeight: _kFlameBoxHeight, flickering: false),
+                    CelebrationPop(
+                      child: FlameWidget(tier: tier, boxHeight: _kFlameBoxHeight, flickering: false),
+                    ),
                   ],
                 ),
               ),
@@ -185,21 +189,7 @@ class _CelebrationHalo extends StatelessWidget {
 
     return IgnorePointer(
       key: kFlameTierCelebrationHaloKey,
-      child: TweenAnimationBuilder<double>(
-        tween: Tween<double>(begin: 0.45, end: 0),
-        duration: duration,
-        curve: AppMotion.exit,
-        builder: (BuildContext context, double opacity, Widget? _) => DecoratedBox(
-          decoration: BoxDecoration(
-            shape: BoxShape.circle,
-            gradient: RadialGradient(
-              colors: <Color>[color.withValues(alpha: opacity), color.withValues(alpha: 0)],
-              stops: const <double>[0.28, 1],
-            ),
-          ),
-          child: const SizedBox(width: 112, height: 112),
-        ),
-      ),
+      child: CelebrationBurst(color: color),
     );
   }
 }

@@ -524,8 +524,11 @@ class _CountdownBody extends ConsumerWidget {
                                     // Oran yalnızca sınav değişince ve gün dönümünde
                                     // değişiyor; saniye tikleri `days`i kımıldatmadığı için
                                     // tween boşta çalışmıyor, o iki anda akıyor.
+                                    // `begin: 0`: halka ekran açılınca boştan
+                                    // dolarak geliyor (R12). Yalnızca ilk kurulumda
+                                    // — sonraki değişiklikler mevcut değerden akar.
                                     child: TweenAnimationBuilder<double>(
-                                      tween: Tween<double>(end: ratio),
+                                      tween: Tween<double>(begin: 0, end: ratio),
                                       duration: AppMotion.respectingMotion(context, AppMotion.slow),
                                       curve: AppMotion.standard,
                                       builder: (BuildContext context, double animatedRatio, Widget? _) {
@@ -538,7 +541,7 @@ class _CountdownBody extends ConsumerWidget {
                                         // halkanın yayı ile kartın çubuğu aynı
                                         // hızda yürüyor.
                                         return TweenAnimationBuilder<double>(
-                                          tween: Tween<double>(end: weeklyGoal.ratio),
+                                          tween: Tween<double>(begin: 0, end: weeklyGoal.ratio),
                                           duration: AppMotion.respectingMotion(context, AppMotion.slow),
                                           curve: AppMotion.standard,
                                           builder: (BuildContext context, double animatedEffort, Widget? _) {

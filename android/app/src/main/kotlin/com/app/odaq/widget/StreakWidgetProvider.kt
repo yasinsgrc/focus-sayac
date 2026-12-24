@@ -1,5 +1,6 @@
 package com.app.odaq.widget
 
+import android.view.View
 import android.widget.RemoteViews
 import com.app.odaq.R
 
@@ -27,6 +28,9 @@ class StreakWidgetProvider : BaseFocusWidgetProvider() {
                 accentColor = render.palette.ember,
             ),
         )
+        // Seans surerken alt satirda canli sayac (sinav satirinin yerine).
+        val live = LiveSessionBinder.bind(render, views, centered = false)
+        views.setViewVisibility(R.id.widget_streak_exam, if (live) View.GONE else View.VISIBLE)
         // Sinav satiri geri sayimin ozeti: seri widget da olsa hangi hedefe
         // calisildigi gorunur kalmali.
         views.setTextViewText(

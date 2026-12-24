@@ -41,7 +41,50 @@ data class FocusWidgetSnapshot(
      * seansta widget ile Ekran 02 farkli bir yay cizerdi.
      */
     val weeklyFocusedSeconds: Int,
+    /**
+     * Suren seans - `WidgetSession` (Dart) ile ayni anahtarlar. Kilit
+     * ekranindan Duraklat / Devam yerel taraftan da yaziyor.
+     */
+    val session: Session = Session.IDLE,
 ) {
+    data class Session(
+        val phase: String,
+        val endUtcMillis: Long,
+        val remainingSec: Int,
+        val plannedSec: Int,
+        val cyclePosition: Int,
+    ) {
+        val isFocusRunning: Boolean get() = phase == PHASE_FOCUS_RUNNING
+        val isPaused: Boolean get() = phase == PHASE_FOCUS_PAUSED
+        val isBreak: Boolean get() = phase == PHASE_BREAK_RUNNING
+        val isFocus: Boolean get() = isFocusRunning || isPaused
+        val isActive: Boolean get() = isFocus || isBreak
+
+        /** Sayan fazda sistem kronometresinin bitis ani; duraklatilmissa yok. */
+        fun counting(nowMillis: Long): Boolean =
+            (isFocusRunning || isBreak) && endUtcMillis > nowMillis
+
+        fun remainingSec(nowMillis: Long): Int = when {
+            isPaused -> remainingSec
+            endUtcMillis > nowMillis -> ((endUtcMillis - nowMillis + 999L) / 1000L).toInt()
+            else -> 0
+        }
+
+        /** Halkanin dolulugu 0..1 - Ekran 03'teki `phaseProgress` ile ayni. */
+        fun progress(nowMillis: Long): Float {
+            if (plannedSec <= 0) return 0f
+            return (1f - remainingSec(nowMillis).toFloat() / plannedSec).coerceIn(0f, 1f)
+        }
+
+        companion object {
+            const val PHASE_IDLE = "idle"
+            const val PHASE_FOCUS_RUNNING = "focusRunning"
+            const val PHASE_FOCUS_PAUSED = "focusPaused"
+            const val PHASE_BREAK_RUNNING = "breakRunning"
+            val IDLE = Session(PHASE_IDLE, 0L, 0, 0, 0)
+        }
+    }
+
     enum class State { NO_EXAM, COUNTING, TODAY, EXPIRED }
 
     /** Sayac asla negatife dusmez - Dart'taki `remainingDuration` ile ayni kural. */
@@ -119,6 +162,17 @@ data class FocusWidgetSnapshot(
                 cumulativeFocusSeconds = all.int("cumulativeFocusSeconds"),
                 weeklyGoalSeconds = all.int("weeklyGoalSeconds"),
                 weeklyFocusedSeconds = all.int("weeklyFocusedSeconds"),
+                session = Session(
+                    // Eski surumun anlik goruntusunde alan yok: "aktif" bayragi
+                    // varsa en azindan odak sayilsin, kronometre cizilmesin.
+                    phase = all.str("sessionPhase").ifBlank {
+                        if (all.bool("sessionActive")) Session.PHASE_FOCUS_PAUSED else Session.PHASE_IDLE
+                    },
+                    endUtcMillis = all.long("sessionEndUtcMillis"),
+                    remainingSec = all.int("sessionRemainingSec"),
+                    plannedSec = all.int("sessionPlannedSec"),
+                    cyclePosition = all.int("sessionCycle"),
+                ),
             )
         }
 

@@ -243,6 +243,70 @@ void main() {
     expect((phase as PomodoroBreakRunning).extensionsUsed, kMaxBreakExtensions);
   });
 
+  // DECISIONS R12: kilit ekranındaki düğmeler faz kaydını yerel taraftan
+  // değiştiriyor (`FocusActionReceiver.kt`). Yerel yazımı burada mağazayı
+  // değiştirerek taklit ediyoruz; `syncExternalChanges` `reload()` ile görüyor.
+  group('kilit ekranından gelen değişiklikler', () {
+    Future<void> writeExternally(Map<String, Object> values) async {
+      SharedPreferences.setMockInitialValues(values);
+    }
+
+    test('kilit ekranında duraklatılan seans uygulamaya duraklamış dönüyor', () async {
+      final ProviderContainer container = await _buildContainer(focusMinutes: 25);
+      addTearDown(container.dispose);
+      final PomodoroController controller = container.read(pomodoroControllerProvider.notifier);
+      await controller.startFocus();
+      final SharedPreferences prefs = container.read(sharedPreferencesProvider);
+      final Map<String, Object?> json =
+          jsonDecode(prefs.getString(kPomodoroPhasePrefsKey)!) as Map<String, Object?>;
+
+      json['type'] = 'focusPaused';
+      json['remainingAtPauseSec'] = 754;
+      await writeExternally(<String, Object>{kPomodoroPhasePrefsKey: jsonEncode(json)});
+      await controller.syncExternalChanges();
+
+      final PomodoroPhase phase = container.read(pomodoroControllerProvider);
+      expect(phase, isA<PomodoroFocusPaused>());
+      expect((phase as PomodoroFocusPaused).remainingAtPause, const Duration(seconds: 754));
+    });
+
+    test('kilit ekranında "Bitir" seansı o anla, tamamlanmamış kapatıyor', () async {
+      final ProviderContainer container = await _buildContainer(focusMinutes: 25);
+      addTearDown(container.dispose);
+      final PomodoroController controller = container.read(pomodoroControllerProvider.notifier);
+      await controller.startFocus();
+      final SharedPreferences prefs = container.read(sharedPreferencesProvider);
+      final String phaseRaw = prefs.getString(kPomodoroPhasePrefsKey)!;
+      final DateTime stoppedAt = DateTime.now().toUtc().add(const Duration(minutes: 3));
+
+      await writeExternally(<String, Object>{
+        kPomodoroPhasePrefsKey: phaseRaw,
+        kPomodoroExternalStopPrefsKey: stoppedAt.toIso8601String(),
+      });
+      await controller.syncExternalChanges();
+
+      expect(container.read(pomodoroControllerProvider), isA<PomodoroIdle>());
+      final List<PomodoroSession> sessions =
+          await container.read(pomodoroSessionDaoProvider).watchAllSessions().first;
+      expect(sessions.single.completed, isFalse);
+      expect(sessions.single.completedAt!.toUtc().difference(stoppedAt).inSeconds.abs(), lessThanOrEqualTo(1));
+      expect(prefs.containsKey(kPomodoroExternalStopPrefsKey), isFalse, reason: 'bir kez uygulanıyor');
+      expect(prefs.containsKey(kPomodoroPhasePrefsKey), isFalse);
+    });
+
+    test('dışarıdan değişiklik yoksa durum olduğu gibi kalıyor', () async {
+      final ProviderContainer container = await _buildContainer(focusMinutes: 25);
+      addTearDown(container.dispose);
+      final PomodoroController controller = container.read(pomodoroControllerProvider.notifier);
+      await controller.startFocus();
+      final PomodoroPhase before = container.read(pomodoroControllerProvider);
+
+      await controller.syncExternalChanges();
+
+      expect(container.read(pomodoroControllerProvider), before);
+    });
+  });
+
   test('duraklatılıp sürdürülen seansın bildirimi seansın kendi süresini söylüyor', () async {
     // H1 regresyonu: devam dalı `settings.focusMinutes` geçiyordu; 5 dakikalık
     // ilk seans sürdürülünce bildirim "25 dakika odak bitti" diyordu.

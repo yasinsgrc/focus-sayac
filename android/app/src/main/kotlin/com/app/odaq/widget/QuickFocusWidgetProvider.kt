@@ -1,5 +1,6 @@
 package com.app.odaq.widget
 
+import android.view.View
 import android.widget.RemoteViews
 import com.app.odaq.R
 
@@ -32,6 +33,9 @@ class QuickFocusWidgetProvider : BaseFocusWidgetProvider() {
         )
 
         val running = render.snapshot.sessionActive
+        // Seans surerken ozet satirinin yerinde canli sayac.
+        val live = LiveSessionBinder.bind(render, views, centered = false)
+        views.setViewVisibility(R.id.widget_quick_row, if (live) View.GONE else View.VISIBLE)
         views.setTextViewText(
             R.id.widget_quick_button,
             render.context.getString(

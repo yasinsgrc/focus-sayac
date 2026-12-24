@@ -23,6 +23,7 @@ class HomeWidgetSnapshot {
     required this.weeklyGoalSeconds,
     required this.weeklyFocusedSeconds,
     required this.updatedAtUtc,
+    this.session = WidgetSession.idle,
   }) : assert(weeklyMinutes.length == weeklyLength, 'weeklyMinutes 7 elemanlı olmalı');
 
   /// Aktif sınav yokken yazılan anlık görüntü. Widget'lar bu durumda
@@ -37,6 +38,7 @@ class HomeWidgetSnapshot {
     required int weeklyGoalSeconds,
     required int weeklyFocusedSeconds,
     required DateTime updatedAtUtc,
+    WidgetSession session = WidgetSession.idle,
   }) {
     return HomeWidgetSnapshot(
       examName: null,
@@ -52,6 +54,7 @@ class HomeWidgetSnapshot {
       weeklyGoalSeconds: weeklyGoalSeconds,
       weeklyFocusedSeconds: weeklyFocusedSeconds,
       updatedAtUtc: updatedAtUtc,
+      session: session,
     );
   }
 
@@ -113,6 +116,12 @@ class HomeWidgetSnapshot {
 
   final DateTime updatedAtUtc;
 
+  /// Süren seansın canlı alanları — widget'lar kalan süreyi Android'in kendi
+  /// `Chronometer`ıyla sayıyor (bitiş anından), uygulama saniye başı hiçbir
+  /// şey yazmıyor. Kilit ekranındaki Duraklat / Devam aynı anahtarları yerel
+  /// taraftan güncelliyor (`FocusLiveNotifier.writeWidgetSession`).
+  final WidgetSession session;
+
   bool get hasActiveExam => targetUtc != null;
 
   /// `HomeWidget.saveWidgetData` yalnızca `String`/`int`/`double`/`bool`
@@ -133,6 +142,11 @@ class HomeWidgetSnapshot {
       keyWeeklyGoalSeconds: weeklyGoalSeconds,
       keyWeeklyFocusedSeconds: weeklyFocusedSeconds,
       keyUpdatedAtMillis: updatedAtUtc.millisecondsSinceEpoch,
+      keySessionPhase: session.phase,
+      keySessionEndUtcMillis: session.endAtUtc?.millisecondsSinceEpoch ?? 0,
+      keySessionRemainingSec: session.remainingSec,
+      keySessionPlannedSec: session.plannedSec,
+      keySessionCycle: session.cyclePosition,
     };
   }
 
@@ -163,6 +177,11 @@ class HomeWidgetSnapshot {
   static const String keyWeeklyGoalSeconds = 'weeklyGoalSeconds';
   static const String keyWeeklyFocusedSeconds = 'weeklyFocusedSeconds';
   static const String keyUpdatedAtMillis = 'updatedAtMillis';
+  static const String keySessionPhase = 'sessionPhase';
+  static const String keySessionEndUtcMillis = 'sessionEndUtcMillis';
+  static const String keySessionRemainingSec = 'sessionRemainingSec';
+  static const String keySessionPlannedSec = 'sessionPlannedSec';
+  static const String keySessionCycle = 'sessionCycle';
 
   /// Payload'ın tüm anahtarları — servis testinin eksik anahtar yakalaması için.
   static const List<String> payloadKeys = <String>[
@@ -180,5 +199,40 @@ class HomeWidgetSnapshot {
     keyWeeklyGoalSeconds,
     keyWeeklyFocusedSeconds,
     keyUpdatedAtMillis,
+    keySessionPhase,
+    keySessionEndUtcMillis,
+    keySessionRemainingSec,
+    keySessionPlannedSec,
+    keySessionCycle,
   ];
+}
+
+/// Widget'a giden seans durumu. `phase` değerleri kalıcı faz kaydının `type`
+/// alanıyla aynı (`focusRunning` / `focusPaused` / `breakRunning`), seans
+/// yoksa `idle` — yerel taraf iki kaynağı tek sözlükle okuyor.
+class WidgetSession {
+  const WidgetSession({
+    required this.phase,
+    this.endAtUtc,
+    this.remainingSec = 0,
+    this.plannedSec = 0,
+    this.cyclePosition = 0,
+  });
+
+  static const WidgetSession idle = WidgetSession(phase: phaseIdle);
+
+  static const String phaseIdle = 'idle';
+  static const String phaseFocusRunning = 'focusRunning';
+  static const String phaseFocusPaused = 'focusPaused';
+  static const String phaseBreakRunning = 'breakRunning';
+
+  final String phase;
+
+  /// Çalışan fazın bitişi; duraklatılmışken `null`.
+  final DateTime? endAtUtc;
+
+  /// Duraklatılmışken kalan süre; çalışırken yazım anındaki kalan (bilgi).
+  final int remainingSec;
+  final int plannedSec;
+  final int cyclePosition;
 }

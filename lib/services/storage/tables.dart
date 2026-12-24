@@ -110,6 +110,13 @@ class AppSettingsTable extends Table {
   /// bakan kullanıcı YKS'ye dönünce dersini geri buluyor.
   TextColumn get activeSubjectKey => text().nullable()();
 
+  /// Odak seansı sürerken ekran açık kalsın mı (wakelock). Varsayılan
+  /// **kapalı** (DECISIONS R12): 25 dakika açık bir ekran şarjı ve
+  /// parlaklıkla pili yiyor; kalan süre kilit ekranındaki kalıcı bildirimde
+  /// sistemin kendi geri sayımıyla görünüyor. Masada telefonu açık tutmak
+  /// isteyen kullanıcı Ekran 07'den açıyor.
+  BoolColumn get keepScreenOn => boolean().withDefault(const Constant(false))();
+
   @override
   Set<Column<Object>> get primaryKey => <Column<Object>>{id};
 }
