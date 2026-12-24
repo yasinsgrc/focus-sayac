@@ -1609,6 +1609,17 @@ maddeleri.
 - **Ayarlarda gerçek `Switch`**, istatistik çubuğunda `sa`/`dk`.
 - **Kalıcı bildirimde sistem geri sayımı** (`chronometerCountDown`).
 
+## 46. Odak ekranının görsel yenilenmesi ✅ bitti
+
+543 Dart testi geçiyor; `flutter analyze` temiz; emülatörde açık/koyu tema
+ve duraklatılmış hâl görsel olarak kontrol edildi (`.verify/r04–r07`).
+Kararlar: `DECISIONS.md` "R10".
+
+- Halkada dakika çentikleri ve parlayan uç; bitişte nane dalgası.
+- Alev silüeti, odak ekranında büyütülmüş alt kademe, yükselen közler,
+  animasyonlu soğuma/ısınma, tutuşma.
+- Saniyeler kayarak değişiyor; ✕ köşede; ders + bugünkü bağlam satırı.
+
 ## Yayın öncesi son kontrol (SPEC §10 DoD)
 
 - [x] `flutter analyze` 0 hata / 0 uyarı

@@ -4216,3 +4216,35 @@ tanımlı ve a3ee3eb'de yalnızca reklam istenebilirken gösterilecek şekilde
 daraltılmıştı; tamamen kaldırmak ürün kararı, sahibine bırakıldı.
 "Geri bildirim gönder" satırı destek e-postası olmadan ölü bir satır olurdu;
 alan adı/e-posta kararından sonra.
+
+## R10 — Odak ekranının yenilenmesi (24 Aralık 2026)
+
+Ekran sade ama cansız bulundu: küçük alev, gri halka, boş alt yarı. Önce
+etkileşimli bir prototip üzerinde onay alındı, sonra uygulandı.
+
+**SPEC §6 kural 4 içinde kalındı.** Odak sırasında yalnızca meşale ve halka
+hareket ediyor. Yeni sürekli hareket tek: alevden yükselen közler —
+meşalenin parçası. Durumsuz (her köz zamanın kapalı fonksiyonu, kare başına
+bellek ayırma yok), kendi `RepaintBoundary`sinde, duraklatılmış seansta ve
+"hareketi azalt" açıkken tikleyicisi duruyor. Diğer her şey tek seferlik:
+tutuşma (0.6→1 ölçek), soğuma/ısınma (600 ms doygunluk geçişi), saniye
+kayması (260 ms), oynat/duraklat ikon geçişi, bitiş dalgası.
+
+**Halka.** Dış ince çemberin yerine 60 dakika çentiği; geçen çentikler
+ember. Yayın ucunda nokta + radyal gradyan hâle (blur değil). Akıcı (kare
+kare) süpürme bilerek yapılmadı: 25 dakikalık seansta saniyede 0,24° —
+görünmeyen bir şey için 60 fps harcamak olurdu; uç noktası ilerlemeyi
+zaten okutuyor.
+
+**Alev boyutu kademenin, seansın değil.** Prototipte alev seansla
+büyüyordu; uygulamada büyümedi, çünkü boyut kademe ekseninin kanalı
+("Meşale kademe avatarı" kararı, `flame_widget_test` "seans yoğunluğu BOYUTU
+değiştirmiyor"). Bunun yerine odak ekranında `minDisplayScale: 0.75`: K1'in
+0.35'i orada kibrit ucu kadardı; sıra korunuyor, yalnızca alt uç yükseliyor.
+Gövde dikdörtgen gradyan yerine gerçek bir alev silüeti (`_FlameBodyPainter`)
++ içte ikinci sıcak dil; şekil statik, titreşimi `Transform` veriyor.
+
+**Yerleşim.** ✕ köşeye (48 dp, ekran okuyucu etiketli), tek birincil eylem
+ortada başparmak bölgesinde; boşalan yere seçili ders hapı ve "Bugün N.
+pomodoro · toplam". Saniye kayması, değişim animasyondan hızlı gelirse
+atlanıyor (yoksa rakamlar yarı saydam kalıyordu — prototipte görüldü).

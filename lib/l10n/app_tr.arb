@@ -14,15 +14,15 @@
 
   "onboardingKicker": "SINAVINA KAÇ GÜN KALDI?",
   "onboardingTitle": "MEŞALE\nSENDE",
-  "onboardingDescription": "Sınavına kalan süreyi gör, seriyi kırmadan odaklan. Her şey cihazında kalır. Başlarsan ilk seansın {minutes} dakika.",
+  "onboardingDescription": "Sınavına kalan süreyi gör, seriyi kırmadan odaklan. Her şey cihazında kalır. İlk seansın {minutes} dakika.",
   "@onboardingDescription": {
     "description": "Süre kFirstSessionMinutes'ten geliyor. Ekran 01'in iki çıkışı da doğrudan ilk odak seansını açtığı için beklenti burada kuruluyor; eskiden metin sabit '25 dakikalık seanslar' diyordu ve ilk seansın süresiyle çelişiyordu.",
     "placeholders": { "minutes": { "type": "int" } }
   },
   "onboardingPermissionNotificationTitle": "Bildirim",
-  "onboardingPermissionNotificationSubtitle": "Seans bitince ve serin tehlikedeyken haber veririz",
+  "onboardingPermissionNotificationSubtitle": "Seans bitince haber veririz",
   "onboardingPermissionAlarmTitle": "Tam zamanında",
-  "onboardingPermissionAlarmSubtitle": "Telefon kilitliyken de seans dakikasında biter",
+  "onboardingPermissionAlarmSubtitle": "Kilitliyken de dakikasında biter",
   "onboardingGrantAndStart": "İZİN VER VE BAŞLA",
   "onboardingNotNow": "Şimdi değil",
   "@onboardingNotNow": {
@@ -173,6 +173,22 @@
   "focusHintRunningNoNotification": "Ekran açık kalır · bildirimler kapalı, bitişte uyarı yok",
   "focusHintPaused": "Meşale soldu — devam etmek için oynat",
   "focusAdHidden": "reklam gizli",
+  "focusTodayPosition": "Bugün {position}. pomodoro",
+  "@focusTodayPosition": {
+    "placeholders": { "position": { "type": "int" } }
+  },
+  "focusTodayPositionWithTotal": "Bugün {position}. pomodoro · {total}",
+  "@focusTodayPositionWithTotal": {
+    "description": "total kısa süre biçiminde (1sa 15dk), bugün tamamlanmış odak toplamı.",
+    "placeholders": { "position": { "type": "int" }, "total": { "type": "String" } }
+  },
+  "focusCancelSemantics": "Seansı bitir",
+  "focusPauseSemantics": "Duraklat",
+  "focusResumeSemantics": "Devam et",
+  "focusClockSemantics": "{clock} kaldı",
+  "@focusClockSemantics": {
+    "placeholders": { "clock": { "type": "String" } }
+  },
 
   "breakLong": "UZUN MOLA",
   "breakShort": "KISA MOLA",

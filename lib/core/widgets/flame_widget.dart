@@ -25,6 +25,7 @@ class FlameWidget extends StatefulWidget {
     this.intensity = 0,
     this.flickering = false,
     this.desaturated = false,
+    this.minDisplayScale,
     super.key,
   });
 
@@ -48,8 +49,15 @@ class FlameWidget extends StatefulWidget {
   /// çizmenin sebebi yok (DECISIONS.md:816).
   final bool flickering;
 
-  /// Duraklatılmış seans: doygunluk 0 (SPEC.md §5.5).
+  /// Duraklatılmış seans: doygunluk 0 (SPEC.md §5.5). Geçiş anlık değil:
+  /// alev ~600 ms'de soğuyor / yeniden ısınıyor, sonra hiç kare üretmiyor.
   final bool desaturated;
+
+  /// Doluysa kademe ölçeği `[minDisplayScale, 1]` aralığına sıkıştırılıyor.
+  /// Odak ekranı alevin kahraman olduğu yer: K1'in 0.35'i orada bir kibrit
+  /// ucu kadar kalıyordu. Sıra korunuyor (yüksek kademe hep daha büyük),
+  /// yalnızca alt uç yükseliyor. `null` = kademe ölçeği olduğu gibi.
+  final double? minDisplayScale;
 
   @override
   State<FlameWidget> createState() => _FlameWidgetState();
@@ -94,6 +102,26 @@ class _FlameWidgetState extends State<FlameWidget> with SingleTickerProviderStat
     0, 0, 0, 1, 0,
   ]);
 
+  /// [_desaturate] ile özdeşlik matrisi arasında doğrusal ara değer.
+  static ColorFilter _saturation(double s) {
+    const List<double> gray = <double>[0.2126, 0.7152, 0.0722];
+    double m(int row, int col) => gray[col] * (1 - s) + (row == col ? s : 0);
+    return ColorFilter.matrix(<double>[
+      m(0, 0), m(0, 1), m(0, 2), 0, 0, //
+      m(1, 0), m(1, 1), m(1, 2), 0, 0, //
+      m(2, 0), m(2, 1), m(2, 2), 0, 0, //
+      0, 0, 0, 1, 0,
+    ]);
+  }
+
+  double get _displayScale {
+    final double? floor = widget.minDisplayScale;
+    if (floor == null) return widget.tier.scale;
+    final double first = kFlameTierLadder.first.scale;
+    final double t = ((widget.tier.scale - first) / (1 - first)).clamp(0.0, 1.0);
+    return floor + (1 - floor) * t;
+  }
+
   @override
   Widget build(BuildContext context) {
     final double intensity = widget.intensity.clamp(0.0, 1.0);
@@ -122,9 +150,22 @@ class _FlameWidgetState extends State<FlameWidget> with SingleTickerProviderStat
       ),
     );
 
-    if (widget.desaturated) {
-      flame = ColorFiltered(colorFilter: _desaturate, child: flame);
-    }
+    final Widget lit = flame;
+    flame = TweenAnimationBuilder<double>(
+      // `begin` yok: ilk karede hedef değerden başlıyor (duraklatılmış bir
+      // seans gri açılır, soğuma animasyonu oynatmaz).
+      tween: Tween<double>(end: widget.desaturated ? 0 : 1),
+      duration: MediaQuery.maybeDisableAnimationsOf(context) ?? false
+          ? Duration.zero
+          : const Duration(milliseconds: 600),
+      curve: Curves.easeOutCubic,
+      child: lit,
+      builder: (BuildContext context, double saturation, Widget? child) {
+        if (saturation >= 1) return child!;
+        if (saturation <= 0) return ColorFiltered(colorFilter: _desaturate, child: child);
+        return ColorFiltered(colorFilter: _saturation(saturation), child: child);
+      },
+    );
 
     // Dıştaki sınır: bu olmadan `Transform`un her karedeki `markNeedsPaint`i
     // en yakın üst sınıra kadar çıkıyor — o sınır Ekran 03'te alevle aynı
@@ -134,7 +175,7 @@ class _FlameWidgetState extends State<FlameWidget> with SingleTickerProviderStat
     // bu yüzden burada, ölçeğin içine katlanıyor: `boxHeight` tam
     // `_kShapeHeight` ise çarpan 1 (odak ekranı, regresyon yok); 120 gibi
     // daha büyük bir kutuda K10 kutuyu gerçekten dolduruyor.
-    final double fillScale = (widget.boxHeight / _FlameShape._kShapeHeight) * widget.tier.scale;
+    final double fillScale = (widget.boxHeight / _FlameShape._kShapeHeight) * _displayScale;
 
     return RepaintBoundary(
       child: SizedBox(
@@ -224,23 +265,14 @@ class _FlameShape extends StatelessWidget {
                 ),
               ),
             ),
-          Container(
+          // Gövde gerçek bir alev silüeti: geniş kor tabanı, kıvrılan iki yan,
+          // sola hafif eğik uç. İçinde ikinci, daha sıcak bir dil var. Şekil
+          // sabit — titreşimi dıştaki `Transform` veriyor, yani bu katman
+          // bir kez rasterize ediliyor.
+          SizedBox(
             width: 44,
             height: 86,
-            decoration: BoxDecoration(
-              gradient: LinearGradient(
-                begin: Alignment.bottomCenter,
-                end: Alignment.topCenter,
-                colors: isDark ? _darkBody : _lightBody,
-                stops: const <double>[0, 0.56, 1],
-              ),
-              borderRadius: const BorderRadius.only(
-                topLeft: Radius.elliptical(22, 58),
-                topRight: Radius.elliptical(22, 58),
-                bottomLeft: Radius.elliptical(20, 27),
-                bottomRight: Radius.elliptical(20, 27),
-              ),
-            ),
+            child: CustomPaint(painter: _FlameBodyPainter(dark: isDark)),
           ),
           Positioned(
             bottom: 12,
@@ -262,4 +294,52 @@ class _FlameShape extends StatelessWidget {
       ),
     );
   }
+}
+
+class _FlameBodyPainter extends CustomPainter {
+  const _FlameBodyPainter({required this.dark});
+
+  final bool dark;
+
+  /// Birim kutuda (0..1) alev konturu; `scale` ile boyuta açılıyor.
+  static Path _tongue(Size size, {double inset = 0, double lean = 0}) {
+    final double w = size.width, h = size.height;
+    double x(double v) => w * (inset + v * (1 - 2 * inset));
+    double y(double v) => h * (inset * 1.6 + v * (1 - inset * 1.6));
+    return Path()
+      ..moveTo(x(0.5), y(1))
+      ..cubicTo(x(0.06), y(1), x(-0.02), y(0.66), x(0.16), y(0.44))
+      ..cubicTo(x(0.28), y(0.29), x(0.3 + lean), y(0.17), x(0.47 + lean), y(0))
+      ..cubicTo(x(0.6 + lean), y(0.18), x(0.95), y(0.36), x(0.94), y(0.66))
+      ..cubicTo(x(0.93), y(0.88), x(0.76), y(1), x(0.5), y(1))
+      ..close();
+  }
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final Rect rect = Offset.zero & size;
+    canvas.drawPath(
+      _tongue(size, lean: -0.06),
+      Paint()
+        ..shader = LinearGradient(
+          begin: Alignment.bottomCenter,
+          end: Alignment.topCenter,
+          colors: dark ? _FlameShape._darkBody : _FlameShape._lightBody,
+          stops: const <double>[0, 0.56, 1],
+        ).createShader(rect),
+    );
+    canvas.drawPath(
+      _tongue(size, inset: 0.2, lean: 0.04),
+      Paint()
+        ..shader = const LinearGradient(
+          begin: Alignment.bottomCenter,
+          end: Alignment.topCenter,
+          colors: <Color>[Color(0xFFE5640F), Color(0xFFFF9A2E), Color(0x00FFC566)],
+          stops: <double>[0, 0.55, 1],
+        ).createShader(rect),
+    );
+  }
+
+  @override
+  bool shouldRepaint(_FlameBodyPainter oldDelegate) => oldDelegate.dark != dark;
 }

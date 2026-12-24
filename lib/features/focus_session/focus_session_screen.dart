@@ -24,11 +24,15 @@ import '../../domain/pomodoro/pomodoro_phase.dart';
 import '../../domain/pomodoro/pomodoro_stats_providers.dart';
 import '../../domain/settings/settings_providers.dart';
 import '../../domain/story_card/story_card_text.dart';
+import '../../domain/subjects/subject_catalog.dart';
+import '../../domain/subjects/subject_providers.dart';
+import '../../domain/time/duration_formatter.dart';
 import '../../l10n/gen/app_localizations.dart';
 import '../../services/ads/ad_service.dart';
 import '../../services/storage/app_database.dart';
 import '../badges/badges_screen.dart';
 import 'widgets/flame_tier_celebration_dialog.dart';
+import 'widgets/focus_flourishes.dart';
 import 'widgets/session_ring_painter.dart';
 import 'widgets/streak_celebration_dialog.dart';
 
@@ -397,11 +401,20 @@ class _FocusBody extends ConsumerWidget {
     // Premium/onaysız kullanıcıda reklam zaten istenmiyor; söylenecek bir şey yok.
     final bool showAdHidden = ref.watch(_canRequestAdsProvider).value ?? false;
 
+    final TodayFocusStats today = ref.watch(todayFocusStatsProvider);
+    final String? subjectKey = ref.watch(activeSubjectProvider);
+    // "Bugün kaçıncı pomodoro" — biten seans sayılmadan önceki konum; seans
+    // bitince sayaç zaten bir sonrakine geçiyor.
+    final int todayPosition = today.completedCount + 1;
+    final String todayLine = today.totalSeconds > 0
+        ? l10n.focusTodayPositionWithTotal(todayPosition, compactFocusDuration(l10n, today.totalSeconds))
+        : l10n.focusTodayPosition(todayPosition);
+    final String clock = formatClock(remaining);
+
     return _ScrollableBody(
         child: Column(
           children: <Widget>[
             Row(
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: <Widget>[
                 Container(
                   height: 32,
@@ -418,23 +431,69 @@ class _FocusBody extends ConsumerWidget {
                     ],
                   ),
                 ),
-                if (showAdHidden)
-                  Row(
-                    mainAxisSize: MainAxisSize.min,
-                    children: <Widget>[
-                      Icon(AppIconsRegular.eyeSlash, size: 14, color: colors.neutral600),
-                      const SizedBox(width: 6),
-                      Text(l10n.focusAdHidden,
-                          style: AppTypography.body(fontSize: AppTextSize.sm, color: colors.neutral600)),
-                    ],
+                const SizedBox(width: 12),
+                // Etiket esniyor: dar ekranda / büyük yazıda üç öğe bir satıra
+                // sığmazsa kısalan o, iptal düğmesi değil.
+                Expanded(
+                  child: showAdHidden
+                      ? Row(
+                          mainAxisAlignment: MainAxisAlignment.end,
+                          children: <Widget>[
+                            Icon(AppIconsRegular.eyeSlash, size: 14, color: colors.neutral600),
+                            const SizedBox(width: 6),
+                            Flexible(
+                              child: Text(l10n.focusAdHidden,
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: AppTypography.body(fontSize: AppTextSize.sm, color: colors.neutral600)),
+                            ),
+                          ],
+                        )
+                      : const SizedBox.shrink(),
+                ),
+                const SizedBox(width: 12),
+                // İptal köşeye taşındı (PROJE_INCELEME §5.3): duraklat düğmesinin
+                // yanındayken yanlış dokunuşa açıktı. Onay diyaloğu (Ekran 10)
+                // yine de arada duruyor.
+                IgnorePointer(
+                  ignoring: completing,
+                  child: _RingIconButton(
+                    icon: AppIconsRegular.x,
+                    color: colors.neutral500,
+                    semanticsLabel: l10n.focusCancelSemantics,
+                    onTap: () => _confirmCancel(context, ref, phase),
                   ),
+                ),
               ],
             ),
-            const SizedBox(height: 30),
+            const SizedBox(height: 22),
             _RingBox(
               child: Stack(
                 alignment: Alignment.center,
                 children: <Widget>[
+                  // Halkanın içindeki sıcak ışık: düz bir radyal gradyan (blur
+                  // değil), yalnızca süren seansta; duraklatınca söner.
+                  AnimatedOpacity(
+                    opacity: running ? 1 : 0,
+                    duration: AppMotion.respectingMotion(context, AppMotion.entrance),
+                    curve: AppMotion.standard,
+                    child: IgnorePointer(
+                      child: Container(
+                        width: 270,
+                        height: 270,
+                        decoration: BoxDecoration(
+                          shape: BoxShape.circle,
+                          gradient: RadialGradient(
+                            center: const Alignment(0, -0.1),
+                            colors: <Color>[
+                              colors.ember.withValues(alpha: colors.brightness == Brightness.dark ? 0.16 : 0.10),
+                              colors.ember.withValues(alpha: 0),
+                            ],
+                          ),
+                        ),
+                      ),
+                    ),
+                  ),
                   RepaintBoundary(
                     // Halka ilk değerine bir kez akıyor (kurtarılan seans yarı
                     // dolu bir halkayla açılmasın); sonraki saniye tikleri
@@ -451,11 +510,14 @@ class _FocusBody extends ConsumerWidget {
                                       colors: colors,
                                       gradientColors: _focusRingGradient(colors),
                                       gradientStops: const <double>[0, 0.62, 1],
+                                      tickColor: colors.ember,
+                                      headColor: colors.ember,
                                     )
                                   : SessionRingPainter(
                                       progress: ringProgress,
                                       colors: colors,
                                       solidColor: colors.neutral700,
+                                      tickColor: colors.neutral600,
                                     ),
                             ),
                           ),
@@ -465,69 +527,115 @@ class _FocusBody extends ConsumerWidget {
                       mainAxisSize: MainAxisSize.min,
                       children: <Widget>[
                         SizedBox(
-                          height: 106,
-                          child: Align(
+                          height: 132,
+                          child: Stack(
                             alignment: Alignment.bottomCenter,
-                            child: FlameWidget(
-                              // Kademe kalıcı: seans bitince alev buraya
-                              // döner, asla altına inmez.
-                              tier: ref.watch(flameTierProvider).tier,
-                              boxHeight: 98,
-                              intensity: progress,
-                              flickering: running,
-                              desaturated: !running,
-                            ),
+                            clipBehavior: Clip.none,
+                            children: <Widget>[
+                              Positioned(
+                                bottom: 14,
+                                child: RisingEmbers(
+                                  active: running && !completing,
+                                  intensity: progress,
+                                  // Sabit sıcak turuncu: açık temanın koyu
+                                  // ember'ı küçük noktalarda toz gibi görünüyordu.
+                                  color: const Color(0xFFFF9A2E),
+                                ),
+                              ),
+                              _IgniteIn(
+                                child: FlameWidget(
+                                  // Kademe kalıcı: seans bitince alev buraya
+                                  // döner, asla altına inmez. Odak ekranında
+                                  // alt uç yükseltiliyor (bkz. `minDisplayScale`).
+                                  tier: ref.watch(flameTierProvider).tier,
+                                  boxHeight: 124,
+                                  minDisplayScale: 0.75,
+                                  intensity: progress,
+                                  flickering: running,
+                                  desaturated: !running,
+                                ),
+                              ),
+                            ],
                           ),
                         ),
+                        const SizedBox(height: 4),
+                        SlidingClock(
+                          text: clock,
+                          semanticsLabel: l10n.focusClockSemantics(clock),
+                          style: AppTypography.counter(
+                              fontSize: AppTextSize.counterXl, color: clockColor, height: 1),
+                        ),
                         const SizedBox(height: 6),
-                        Text(formatClock(remaining),
-                            style: AppTypography.counter(
-                                fontSize: AppTextSize.counterXl, color: clockColor, height: 1)),
-                        const SizedBox(height: 6),
-                        Text(phaseLabel,
-                            style: AppTypography.kicker(
-                                fontSize: AppTextSize.kicker, color: phaseColor)),
+                        AnimatedSwitcher(
+                          duration: AppMotion.respectingMotion(context, AppMotion.base),
+                          child: Text(phaseLabel,
+                              key: ValueKey<String>(phaseLabel),
+                              style: AppTypography.kicker(
+                                  fontSize: AppTextSize.kicker, color: phaseColor)),
+                        ),
                       ],
                     ),
                   ),
                 ],
               ),
             ),
-            const SizedBox(height: 34),
-            // Tamamlanma penceresinde seans çoktan kapandı: iptal onayı da
-            // oynat/duraklat da artık molaya uygulanırdı (ikisi de sessizce
-            // düşer). Düğmeler yerinde duruyor ama dokunuşa kapalı.
+            const SizedBox(height: 20),
+            // Seansın bağlamı: hangi ders, bugün kaçıncı pomodoro (PROJE_INCELEME
+            // §5.3 "ekranın alt üçte biri boş").
+            if (subjectKey != null) ...<Widget>[
+              Container(
+                padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 7),
+                decoration: BoxDecoration(color: colors.fillSubtle, borderRadius: BorderRadius.circular(999)),
+                child: Text(subjectName(l10n, subjectKey),
+                    style: AppTypography.label(fontSize: AppTextSize.md, color: colors.neutral400)),
+              ),
+              const SizedBox(height: 10),
+            ],
+            Text(todayLine, style: AppTypography.body(fontSize: AppTextSize.md, color: colors.neutral500)),
+            const Spacer(),
+            // Tek birincil eylem başparmak bölgesinde, ekranın ortasında.
             IgnorePointer(
               ignoring: completing,
-              child: Row(
-                mainAxisAlignment: MainAxisAlignment.center,
-                children: <Widget>[
-                  _RingIconButton(
-                    icon: AppIconsRegular.x,
-                    color: colors.neutral500,
-                    onTap: () => _confirmCancel(context, ref, phase),
-                  ),
-                  const SizedBox(width: 22),
-                  _PlayPauseButton(
-                    running: running,
-                    colors: colors,
-                    onTap: () => ref.read(pomodoroControllerProvider.notifier).togglePause(),
-                  ),
-                  // Prototipin üçüncü düğmesi ("skip-forward") kaldırıldı; yeri
-                  // aynı genişlikte boş bırakılıyor ki oynat/duraklat düğmesi
-                  // halkanın merkezinde kalsın (ROADMAP madde 5 kararı,
-                  // gerekçesi `DECISIONS.md`).
-                  const SizedBox(width: 22 + 58),
-                ],
+              child: _PlayPauseButton(
+                running: running,
+                colors: colors,
+                semanticsLabel: running ? l10n.focusPauseSemantics : l10n.focusResumeSemantics,
+                onTap: () => ref.read(pomodoroControllerProvider.notifier).togglePause(),
               ),
             ),
-            const Spacer(),
+            const SizedBox(height: 22),
             _FocusHintLine(text: hintLine, iconColor: hintIconColor),
           ],
         ),
     );
   }
 
+}
+
+/// Seans ilk açıldığında alev bir kez "tutuşuyor": 0.6 → 1 ölçek, hedefi
+/// hafifçe aşarak. Sonra hiçbir kare üretmiyor; "hareketi azalt" açıkken yok.
+class _IgniteIn extends StatelessWidget {
+  const _IgniteIn({required this.child});
+
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) {
+    return TweenAnimationBuilder<double>(
+      tween: Tween<double>(begin: 0, end: 1),
+      duration: AppMotion.respectingMotion(context, AppMotion.entrance),
+      curve: AppMotion.pop,
+      child: child,
+      // Sarmalayıcılar animasyon bittikten sonra da ağaçta kalıyor (opaklık 1,
+      // ölçek 1): kaldırılsalar alevin `State`i yeniden kurulurdu.
+      builder: (BuildContext context, double t, Widget? child) {
+        return Opacity(
+          opacity: t.clamp(0.0, 1.0),
+          child: Transform.scale(scale: 0.6 + 0.4 * t, alignment: Alignment.bottomCenter, child: child),
+        );
+      },
+    );
+  }
 }
 
 /// R2/R3: odak ve mola gövdeleri `Column` + `Spacer` ile sabit yükseklik
@@ -610,10 +718,40 @@ class _CompletionRing extends StatelessWidget {
           // nokta: duraklar da tween'lenseydi 420ms boyunca her karede yeni
           // bir `LinearGradient` kurulurdu, gözle görülür bir karşılığı yok.
           gradientStops: const <double>[0, 0.66, 1],
+          tickColor: Color.lerp(colors.ember, colors.mint, t),
         ),
+        // Bitişin dalgası: dolu halkadan dışarı doğru bir kez yayılıp sönen
+        // nane rengi halka. Tamamlanma penceresiyle aynı tween, ek kare yok.
+        foregroundPainter: _CompletionWavePainter(t: t, color: colors.mint),
       ),
     );
   }
+}
+
+class _CompletionWavePainter extends CustomPainter {
+  const _CompletionWavePainter({required this.t, required this.color});
+
+  final double t;
+  final Color color;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    if (t <= 0 || t >= 1) return;
+    final double scale = size.width / 330;
+    final Offset center = Offset(size.width / 2, size.height / 2);
+    final double eased = Curves.easeOutCubic.transform(t);
+    canvas.drawCircle(
+      center,
+      (135 + 28 * eased) * scale,
+      Paint()
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = (10 + 16 * eased) * scale
+        ..color = color.withValues(alpha: 0.5 * (1 - eased)),
+    );
+  }
+
+  @override
+  bool shouldRepaint(_CompletionWavePainter oldDelegate) => oldDelegate.t != t || oldDelegate.color != color;
 }
 
 /// Ekran 03'ün alt ipucu kutusu. Prototipteki gibi hep ekranda durmuyor:
@@ -700,18 +838,29 @@ class _FocusHintLineState extends State<_FocusHintLine> {
 }
 
 class _RingIconButton extends StatelessWidget {
-  const _RingIconButton({required this.icon, required this.color, required this.onTap});
+  const _RingIconButton({
+    required this.icon,
+    required this.color,
+    required this.onTap,
+    required this.semanticsLabel,
+  });
 
   final IconData icon;
   final Color color;
   final VoidCallback onTap;
+  final String semanticsLabel;
 
   @override
   Widget build(BuildContext context) {
     final AppColors colors = Theme.of(context).extension<AppColors>()!;
-    return SizedBox(
-      width: 58,
-      height: 58,
+    // Köşede ikincil eylem: 48dp asgari dokunma hedefi (PROJE_INCELEME §5.6).
+    return Semantics(
+      button: true,
+      label: semanticsLabel,
+      excludeSemantics: true,
+      child: SizedBox(
+      width: 48,
+      height: 48,
       child: DecoratedBox(
         decoration: BoxDecoration(shape: BoxShape.circle, border: Border.all(color: colors.fillMedium)),
         child: Material(
@@ -719,24 +868,35 @@ class _RingIconButton extends StatelessWidget {
           child: InkWell(
             customBorder: const CircleBorder(),
             onTap: onTap,
-            child: Icon(icon, size: 20, color: color),
+            child: Icon(icon, size: 18, color: color),
           ),
         ),
+      ),
       ),
     );
   }
 }
 
 class _PlayPauseButton extends StatelessWidget {
-  const _PlayPauseButton({required this.running, required this.colors, required this.onTap});
+  const _PlayPauseButton({
+    required this.running,
+    required this.colors,
+    required this.onTap,
+    required this.semanticsLabel,
+  });
 
   final bool running;
   final AppColors colors;
   final VoidCallback onTap;
+  final String semanticsLabel;
 
   @override
   Widget build(BuildContext context) {
-    return SizedBox(
+    return Semantics(
+      button: true,
+      label: semanticsLabel,
+      excludeSemantics: true,
+      child: SizedBox(
       width: 100,
       height: 100,
       child: DecoratedBox(
@@ -759,13 +919,23 @@ class _PlayPauseButton extends StatelessWidget {
           child: InkWell(
             customBorder: const CircleBorder(),
             onTap: onTap,
-            child: Icon(
-              running ? AppIconsFill.pause : AppIconsFill.play,
-              size: 36,
-              color: const Color(0xFFFFF6E6),
+            // İkon değişimi bir kez dönerek/ölçeklenerek geçiyor; "basıldı"
+            // geri bildirimi sürekli bir animasyon değil.
+            child: AnimatedSwitcher(
+              duration: AppMotion.respectingMotion(context, AppMotion.base),
+              switchInCurve: AppMotion.pop,
+              transitionBuilder: (Widget child, Animation<double> a) =>
+                  ScaleTransition(scale: Tween<double>(begin: 0.6, end: 1).animate(a), child: FadeTransition(opacity: a, child: child)),
+              child: Icon(
+                running ? AppIconsFill.pause : AppIconsFill.play,
+                key: ValueKey<bool>(running),
+                size: 36,
+                color: const Color(0xFFFFF6E6),
+              ),
             ),
           ),
         ),
+      ),
       ),
     );
   }
