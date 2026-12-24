@@ -1,6 +1,7 @@
 import 'package:drift/drift.dart';
 
 import '../app_database.dart';
+import '../exam_json_models.dart';
 import '../storage_enums.dart';
 import '../tables.dart';
 
@@ -149,6 +150,34 @@ class ExamDao extends DatabaseAccessor<AppDatabase> with _$ExamDaoMixin {
         verifiedAt: Value<DateTime?>(verifiedAt),
       ),
     );
+  }
+
+  /// Yerel seed dosyası güncellendiğinde (ör. resmî takvim açıklanınca)
+  /// hâlâ seed kaynaklı preset satırlarını tazeler. Yalnızca
+  /// `source == seed` satırlara ve dosyadaki `verifiedAt` satırdakinden
+  /// **yeniyse** dokunur: uzak override'ın yazdığı (`remote`) ya da
+  /// kullanıcının kendi eklediği (`user`) satırlar olduğu gibi kalır,
+  /// her açılışta tekrar çağrılması da hiçbir şeyi değiştirmez.
+  /// Dönen değer güncellenen satır sayısıdır.
+  Future<int> refreshSeedPresets(List<ExamJsonEntry> entries) async {
+    int updated = 0;
+    for (final ExamJsonEntry entry in entries) {
+      updated += await (update(exams)
+            ..where((Exams e) =>
+                e.isPreset.equals(true) &
+                e.presetKey.equals(entry.key) &
+                e.source.equals(ExamSourceType.seed.name) &
+                (e.verifiedAt.isNull() | e.verifiedAt.isSmallerThanValue(entry.verifiedAt))))
+          .write(
+        ExamsCompanion(
+          subtitle: Value<String?>(entry.subtitle),
+          dateUtc: Value<DateTime>(entry.dateUtc),
+          timeOfDay: Value<String>(entry.timeOfDay),
+          verifiedAt: Value<DateTime?>(entry.verifiedAt),
+        ),
+      );
+    }
+    return updated;
   }
 
   /// Seçili sınavı değiştirir: hedef satır `isActive = true`, diğer tüm

@@ -36,8 +36,13 @@ Future<void> main() async {
   final SharedPreferences prefs = await SharedPreferences.getInstance();
   // SPEC.md §4: uzak override sessizce dener, hata/URL boşsa yerel seed
   // korunur — açılışı bloklamadan arka planda tetiklenir.
+  // Önce uygulamayla gelen seed tarihleri eski seed satırlarına taşınır,
+  // ardından uzak override (varsa) bunun üzerine yazar. Sıra önemli: tersi
+  // olsaydı seed tazeleme `remote` satırlara zaten dokunmaz ama ilk açılışta
+  // eski tarih bir an görünebilirdi. Açılışı bloklamaz.
   unawaited(
-    ExamSourceService(database: database, prefs: prefs).syncIfNeeded(),
+    refreshSeedPresetsFromAsset(database)
+        .then((_) => ExamSourceService(database: database, prefs: prefs).syncIfNeeded()),
   );
   // Bildirim metinleri de ARB'den (SPEC.md Ekran 12 "metinler birebir ARB'ye").
   // Servisin bağlamı yok, bu yüzden `AppLocalizations` örneği kurulumda

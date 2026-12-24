@@ -3,6 +3,7 @@ import 'dart:io';
 
 import 'package:drift/drift.dart';
 import 'package:drift/native.dart';
+import 'package:flutter/foundation.dart' show debugPrint;
 import 'package:flutter/services.dart' show rootBundle;
 import 'package:path/path.dart' as p;
 import 'package:path_provider/path_provider.dart';
@@ -89,6 +90,20 @@ Future<void> _backfillPresetKeys(AppDatabase db) async {
     for (final ExamJsonEntry entry in parseExamJsonPayload(payload)) entry.name: entry.key,
   };
   await db.examDao.backfillPresetKeys(keysByName);
+}
+
+/// Açılışta, uzak override'dan önce çağrılır: uygulama güncellemesiyle
+/// gelen yeni seed tarihlerini, ilk kurulumda yazılmış seed satırlarına
+/// taşır (`ExamDao.refreshSeedPresets`). Asset okunamazsa sessizce geçer —
+/// mevcut tarihler korunur, açılış bloklanmaz.
+Future<void> refreshSeedPresetsFromAsset(AppDatabase db) async {
+  try {
+    final String raw = await rootBundle.loadString(kExamSeedAssetPath);
+    final Map<String, Object?> payload = jsonDecode(raw) as Map<String, Object?>;
+    await db.examDao.refreshSeedPresets(parseExamJsonPayload(payload));
+  } catch (error) {
+    debugPrint('Seed sınav tarihleri tazelenemedi: $error');
+  }
 }
 
 /// İlk kurulumda 4 preset sınav + varsayılan `AppSettings` satırını yazar
