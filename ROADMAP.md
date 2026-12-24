@@ -1595,6 +1595,20 @@ daha geniş — merkezdeki rakam da (`palette.text`) aynı durumda.
 
 ---
 
+## 45. Takvim, ilk açılış, ayarlar ve kilit ekranı ✅ bitti
+
+543 Dart testi, 30 Kotlin birim testi geçiyor; `flutter analyze` temiz.
+Kararlar: `DECISIONS.md` "R9". PROJE_INCELEME §7'nin koddan yapılabilen
+maddeleri.
+
+- **Sınav tarihleri resmî 2027 takvimine çekildi** (YKS 19 Haziran, LGS 13
+  Haziran, KPSS Lisans 12 Eylül, ALES 18 Nisan); eski seed satırları açılışta
+  `refreshSeedPresets` ile tazeleniyor (`seed_refresh_test.dart`).
+- **Ekran 01 iki adım:** önce sınav seçimi, sonra izinler. "Şimdi değil"
+  seans açmadan geri sayıma gidiyor; kicker ve izin metinleri fayda diliyle.
+- **Ayarlarda gerçek `Switch`**, istatistik çubuğunda `sa`/`dk`.
+- **Kalıcı bildirimde sistem geri sayımı** (`chronometerCountDown`).
+
 ## Yayın öncesi son kontrol (SPEC §10 DoD)
 
 - [x] `flutter analyze` 0 hata / 0 uyarı
@@ -1621,8 +1635,9 @@ daha geniş — merkezdeki rakam da (`palette.text`) aynı durumda.
       Flutter varsayılanı değil özel simge göründü. Madde 38: zemin sistem
       temasıyla renk değiştiriyordu, artık temadan bağımsız ve Play'e gidecek
       512 ile aynı)*
-- [ ] Yayın çıktısı gerçek anahtarla imzalı *(`key.properties` yok, AAB şu an
-      `CN=Android Debug`)*
+- [x] Yayın çıktısı gerçek anahtarla imzalı *(2026-12-24: `signingReport`
+      release varyantı `odaq-upload.p12` / `upload` ile imzalıyor; anahtar depo
+      dışında, yedeği alınmalı)*
 - [x] Odak seansında dekoratif animasyonlar duruyor
 - [x] Kodda hard-coded Türkçe metin yok
 - [x] Testler geçiyor *(496 test `flutter test`; 28 Kotlin birim, 25 cihaz testi)*

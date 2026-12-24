@@ -4169,3 +4169,50 @@ zaten atılıyor.
 ## R8 — Paket adı `com.app.odaq`
 
 Paket adı `com.app.odaq`; Play Console'da bu adla rezerve edildi, eski belgelerdeki (`docs/superpowers/`, yukarıdaki Faz 1 notu) `com.focussayac.focussayac` geçmiş kayıttır.
+
+## R9 — 24 Aralık 2026 oturumu: takvim, ilk açılış, ayarlar, kilit ekranı
+
+**Sınav tarihleri.** Seed dosyası Ağustos'ta, resmî takvimler açıklanmadan
+doğrulanmıştı ve dört tarihin dördü de yanlıştı. ÖSYM 2027 takvimi
+(28.10.2026) ve MEB 2027 takvimi (30.10.2026) esas alındı: YKS 19 Haziran
+(TYT), LGS 13 Haziran, KPSS Lisans GY-GK 12 Eylül, ALES/1 18 Nisan. YKS sayacı
+ilk oturuma kuruldu — öğrencinin "sınav günü" dediği gün TYT. Saatler
+(10:15; LGS 09:30) önceki yıllardan, kılavuzlarla teyit edilecek.
+
+**Seed tazeleme, şema değişikliği değil.** Seed yalnızca `onCreate`te
+yazılıyordu; eski tarihi almış cihazlar güncellemeyle düzelmezdi. Şemayı v7'ye
+çıkarıp göç yazmak yerine açılışta `refreshSeedPresets` çalışıyor: yalnızca
+`source == seed` satırlara ve dosyadaki `verifiedAt` daha yeniyse dokunuyor.
+Kullanıcının ve uzak override'ın yazdığı satırlar korunuyor; işlem
+idempotent, her açılışta çağrılması bir şey değiştirmiyor. Sıra: seed
+tazeleme → uzak override.
+
+**Ekran 01 iki adım.** PROJE_INCELEME §5.1: varsayılan YKS, LGS/KPSS için
+indiren kullanıcı ilk ekranda başkasının sınavını görüyordu. Tek ekrana seçim
+eklemek 390×844'te düğmeleri 211 px aşağı itiyordu (ölçüldü); bu yüzden ayrı
+bir ilk adım. Karta dokunmak seçip ilerletiyor — "Devam" düğmesi yok, tek
+dokunuş. "Kendi sınavım" Ekran 02'nin seçicisini açıyor.
+
+**"Şimdi değil" artık seans açmıyor.** Eski karar ("iki çıkış da ilk seansa
+gider") PROJE_INCELEME §5.1 ile tersine çevrildi: geri sayım uygulaması
+indiren kişi önce kalan günü görmeli. "İZİN VER VE BAŞLA" ilk 5 dakikalık
+seansı başlatmaya devam ediyor — o düğme adıyla zaten bunu vaat ediyor.
+
+**Ayarlarda gerçek `Switch`.** "Açık/Kapalı" metni dokunulabilir görünmüyordu
+(§5.5). Satırın tamamı da anahtar da aynı yazımı yapıyor; `MergeSemantics`
+ekran okuyucuya tek öğe veriyor.
+
+**Çubuk etiketi.** `1s 35` "saniye" diye okunuyordu (§5.4). Kısa biçim
+uygulamanın geri kalanıyla aynı (`sa`/`dk`), ama saatli değerde dakika
+birimi yok (`1sa 35`): 8 pt etiket dar sütuna sığmalı.
+
+**Kilit ekranında kalan süre.** Kalıcı bildirim `usesChronometer` +
+`chronometerCountDown` ile bitiş anına bağlı. Faz 5/6'nın "canlı güncelleme
+yok" kararıyla çelişmiyor: sayan sistem, uygulama saniye başına bildirim
+yenilemiyor, ön plan servisi yok.
+
+**Bilinçli olarak yapılmayanlar.** "reklam gizli" etiketi SPEC Ekran 03'te
+tanımlı ve a3ee3eb'de yalnızca reklam istenebilirken gösterilecek şekilde
+daraltılmıştı; tamamen kaldırmak ürün kararı, sahibine bırakıldı.
+"Geri bildirim gönder" satırı destek e-postası olmadan ölü bir satır olurdu;
+alan adı/e-posta kararından sonra.
