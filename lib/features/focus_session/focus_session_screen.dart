@@ -471,29 +471,8 @@ class _FocusBody extends ConsumerWidget {
               child: Stack(
                 alignment: Alignment.center,
                 children: <Widget>[
-                  // Halkanın içindeki sıcak ışık: düz bir radyal gradyan (blur
-                  // değil), yalnızca süren seansta; duraklatınca söner.
-                  AnimatedOpacity(
-                    opacity: running ? 1 : 0,
-                    duration: AppMotion.respectingMotion(context, AppMotion.entrance),
-                    curve: AppMotion.standard,
-                    child: IgnorePointer(
-                      child: Container(
-                        width: 270,
-                        height: 270,
-                        decoration: BoxDecoration(
-                          shape: BoxShape.circle,
-                          gradient: RadialGradient(
-                            center: const Alignment(0, -0.1),
-                            colors: <Color>[
-                              colors.ember.withValues(alpha: colors.brightness == Brightness.dark ? 0.16 : 0.10),
-                              colors.ember.withValues(alpha: 0),
-                            ],
-                          ),
-                        ),
-                      ),
-                    ),
-                  ),
+                  // Halkanın içi düz zemin: önceki sıcak radyal ışık 8 bitlik ekranda
+                  // eş merkezli bantlar halinde görünüyordu (DECISIONS R11).
                   RepaintBoundary(
                     // Halka ilk değerine bir kez akıyor (kurtarılan seans yarı
                     // dolu bir halkayla açılmasın); sonraki saniye tikleri

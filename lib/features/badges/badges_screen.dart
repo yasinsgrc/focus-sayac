@@ -50,23 +50,9 @@ class BadgesScreen extends ConsumerWidget {
       backgroundColor: colors.bg,
       body: Stack(
         children: <Widget>[
-          Positioned(
-            top: -120,
-            left: -80,
-            child: IgnorePointer(
-              child: Container(
-                width: 520,
-                height: 440,
-                decoration: BoxDecoration(
-                  shape: BoxShape.circle,
-                  gradient: RadialGradient(
-                    colors: <Color>[colors.ember.withValues(alpha: 0.14), Colors.transparent],
-                    stops: const <double>[0, 0.62],
-                  ),
-                ),
-              ),
-            ),
-          ),
+          // Sayfa köşesindeki büyük, çok soluk radyal parıltı kaldırıldı: 8 bitlik
+          // ekranda halka halka bantlanıp "soluk bir çember" gibi görünüyordu
+          // (DECISIONS R11).
           // R2/R3: kaydırma eskiden yalnızca ızgaradaydı; 360×720dp + %130
           // yazıda başlık ve Meşalen kartı sabit kalıp ızgarayı ~120dp'lik bir
           // şeride sıkıştırıyordu. Artık bütün sütun kayıyor.
@@ -173,6 +159,7 @@ class BadgesScreen extends ConsumerWidget {
             ),
             ),
           ),
+          const Positioned(left: 0, right: 0, bottom: 0, child: BottomNavScrim()),
           Positioned(
             left: 20,
             right: 20,

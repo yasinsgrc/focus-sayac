@@ -32,28 +32,13 @@ class StatsScreen extends StatelessWidget {
       backgroundColor: colors.bg,
       body: Stack(
         children: <Widget>[
-          Positioned(
-            top: -110,
-            right: -120,
-            child: IgnorePointer(
-              child: Container(
-                width: 520,
-                height: 440,
-                decoration: BoxDecoration(
-                  shape: BoxShape.circle,
-                  gradient: RadialGradient(
-                    colors: <Color>[colors.sky.withValues(alpha: 0.26), Colors.transparent],
-                    stops: const <double>[0, 0.62],
-                  ),
-                ),
-              ),
-            ),
-          ),
+          // Sayfa köşesindeki büyük, çok soluk radyal parıltı kaldırıldı: 8 bitlik
+          // ekranda halka halka bantlanıp "soluk bir çember" gibi görünüyordu
+          // (DECISIONS R11).
           SafeArea(
             // Gövde **yalnızca sığmadığında** kayıyor (madde 24'te Ekran 02'ye
             // uygulanan kalıbın aynısı): `minHeight` ekranın tamamı olduğu için
-            // uzun ekranlarda içerik eskisi gibi yerleşiyor. Banner kaydırma
-            // alanının dışında — reklam kaydırılıp gözden kaybolmuyor.
+            // uzun ekranlarda içerik eskisi gibi yerleşiyor.
             //
             // Aylık ısı haritası (madde 29) eklenince gerekti: kart en sıkı
             // hâliyle ~250px istiyor, oysa ekran 390x844'te `Spacer`ı sıfıra
@@ -66,22 +51,22 @@ class StatsScreen extends StatelessWidget {
                       return SingleChildScrollView(
                         child: ConstrainedBox(
                           constraints: BoxConstraints(minHeight: constraints.maxHeight),
-                          child: const _StatsBody(),
+                          // Çubuğun payı kaydırılan içeriğin içinde: gövde
+                          // çubuğun arkasından akıyor, keskin bir kesim çizgisi
+                          // kalmıyor (DECISIONS R11).
+                          child: const Padding(
+                            padding: EdgeInsets.only(bottom: kBottomNavReservedSpace),
+                            child: _StatsBody(),
+                          ),
                         ),
                       );
                     },
                   ),
                 ),
-                // Alt gezinme çubuğunun yeri, `BannerAdSlot`ın `bottomMargin`i
-                // yerine burada ayrılıyor: yuva kapandığında (reklam onayı yok
-                // ya da premium) o pay da kalkıyor ve kaydırılan içeriğin sonu
-                // çubuğun arkasına giriyordu — emülatörde ısı haritasının alt
-                // iki satırı görünmüyordu. Ölçü madde 36'da ekranın kendi
-                // 88'inden Ekran 04/07'nin de kullandığı ortak sabite geçti.
-                const SizedBox(height: kBottomNavReservedSpace),
               ],
             ),
           ),
+          const Positioned(left: 0, right: 0, bottom: 0, child: BottomNavScrim()),
           Positioned(
             left: 20,
             right: 20,

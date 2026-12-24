@@ -28,6 +28,32 @@ const String _kActivePillHeroTag = 'app-nav-active-pill';
 /// kadar boşluk bırakır, yoksa son öğe çubuğun altında kalıyor.
 const double kBottomNavReservedSpace = 96;
 
+/// Yüzen çubuğun arkasında içeriği zemine doğru eriten şerit. Kaydırılan
+/// gövde çubuğun altından aktığı için kartlar çubuğun hemen arkasında keskin
+/// görünmesin; zeminin kendi renginden saydamına geçiyor (siyah-saydama değil,
+/// yoksa arada kirli gri bir bant oluşur). Dokunuşları geçiriyor.
+class BottomNavScrim extends StatelessWidget {
+  const BottomNavScrim({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    final Color bg = Theme.of(context).extension<AppColors>()!.bg;
+    return IgnorePointer(
+      child: Container(
+        height: kBottomNavReservedSpace + 24,
+        decoration: BoxDecoration(
+          gradient: LinearGradient(
+            begin: Alignment.topCenter,
+            end: Alignment.bottomCenter,
+            colors: <Color>[bg.withValues(alpha: 0), bg.withValues(alpha: 0.94)],
+            stops: const <double>[0, 0.55],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
 /// Bir sekme seçimini rota işlemine çevirir. Dört ekran da aynı çubuğu
 /// gösterdiği için kural tek yerde duruyor: Ekran 02 (geri sayım) yığının
 /// kökü, diğer sekmeler onun üstünde **tek** bir kat. Kökte değilken

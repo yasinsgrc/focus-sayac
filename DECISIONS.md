@@ -4248,3 +4248,31 @@ Gövde dikdörtgen gradyan yerine gerçek bir alev silüeti (`_FlameBodyPainter`
 ortada başparmak bölgesinde; boşalan yere seçili ders hapı ve "Bugün N.
 pomodoro · toplam". Saniye kayması, değişim animasyondan hızlı gelirse
 atlanıyor (yoksa rakamlar yarı saydam kalıyordu — prototipte görüldü).
+
+## R11 — Soluk çemberler, banner, alt çubuk arkası (24 Aralık 2026)
+
+**Bantlanan parıltılar kaldırıldı.** Ekran 03'ün halka içi ışığı, Ekran 04'ün
+sol üst ember ve Ekran 06'nın sağ üst gök parıltısı çok düşük alfalı (0.14–
+0.26) büyük radyal gradyanlardı. 8 bitlik ekranda bu, birkaç yüz piksele
+yalnızca ~35–65 ton düşürüyor ve eş merkezli bantlar oluşuyor: kullanıcı
+bunları "soluk bir çember" olarak gördü. Ditherlı varlık ya da shader
+seçenekleri tartıldı; parıltılar bilgi taşımadığı için kaldırmak en temiz
+çözümdü. Küçük (≤112 px) rozet parıltıları ve Ekran 02'nin halka parıltısı
+yerinde — orada bant aralığı göze batmıyor.
+
+**Banner yok.** Banner Ekran 02'de içeriği kesip ekranın en değerli yerini
+kaplıyordu; Türkiye'de banner eCPM'i düşük, geliri asıl geçiş reklamı
+taşıyor. Uygulamadaki tek reklam biçimi artık günde en fazla iki geçiş
+reklamı (`InterstitialManager.maxShowsPerDay`, aralar arası 180 sn); ikinciden
+sonra o gün hiç reklam yok. `BannerAdSlot` silindi; `AdService`in banner
+API'si dokunulmadan kaldı (geri dönüş tek satır).
+
+**Alt çubuğun payı kaydırılan içeriğin içinde.** Ekran 02 ve 06'da pay
+kaydırma alanının dışındaydı: kartlar ekranın ortasında keskin bir çizgiyle
+kesiliyordu. Artık gövde çubuğun arkasından akıyor; sonunda birincil eylem
+yine çubuğun üstünde (`nav_bar_footprint_test`). Dört ekrana zeminin kendi
+renginden saydamına geçen bir alt şerit (`BottomNavScrim`) eklendi.
+
+**Yazı tipi.** Denetlendi: Dart tarafında tek aile Poppins (400–700), ham
+`fontFamily` yok, desteklenmeyen ağırlık (w800/w900) kullanılmıyor; Kotlin
+widget'ları `R.font.poppins_*`.

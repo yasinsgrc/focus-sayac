@@ -12,7 +12,6 @@ import 'package:focussayac/core/router/app_router.dart';
 import 'package:focussayac/features/stats/stats_screen.dart';
 import 'package:focussayac/main.dart';
 import 'package:focussayac/services/ads/ad_service.dart';
-import 'package:focussayac/services/ads/banner_ad_slot.dart';
 import 'package:focussayac/services/notifications/notification_service.dart';
 import 'package:focussayac/services/storage/app_database.dart';
 import 'package:focussayac/services/storage/storage_providers.dart';
@@ -20,8 +19,8 @@ import 'package:focussayac/services/storage/storage_providers.dart';
 import '../../support/localized_test_app.dart';
 import '../../support/recording_ad_service.dart';
 
-/// Gerçek cihazlarda anchored adaptive banner çoğu telefonda 50 değil 90dp
-/// dönüyor; yuvanın prototip yerleşimini taşırmadığı bu boyutla sınanıyor.
+/// Banner'ın yüklenebileceği bir boyut: servis istenseydi yüklenirdi, yani
+/// isteğin hiç atılmaması ekranın kararı, servisin değil.
 const AdSize _adaptiveSize = AdSize(width: 360, height: 90);
 
 /// `countdown_navigation_test.dart`'taki aynı stub — Ekran 02 çizen her
@@ -98,72 +97,20 @@ Future<void> _disposeTree(WidgetTester tester) async {
 }
 
 void main() {
-  // SPEC.md §7.1 + DECISIONS R7: yuva yüklenene kadar sıfır yükseklik.
-  testWidgets('Ekran 02: reklam yüklenmediğinde yuvanın yüksekliği 0',
-      (WidgetTester tester) async {
-    final RecordingAdService adService = RecordingAdService(resolvedBannerSize: _adaptiveSize);
-    final AppDatabase database = await _newDatabase(tester);
-
-    await _pump(tester, adService: adService, database: database, home: const FocusSayacApp());
-
-    expect(find.text('GÜN KALDI'), findsOneWidget);
-    expect(adService.bannerRequests, 1);
-    expect(tester.getSize(find.byType(BannerAdSlot)).height, 0);
-
-    await _disposeTree(tester);
-  });
-
-  testWidgets('Ekran 02: reklam yüklendiğinde yükseklik AdSize ile aynı',
-      (WidgetTester tester) async {
+  // DECISIONS R11: uygulamada banner yok; tek reklam biçimi günde en fazla iki
+  // geçiş reklamı (`InterstitialManager.maxShowsPerDay`). Reklam isteyen bir
+  // kullanıcıda bile Ekran 02 ve Ekran 06 hiçbir banner isteği atmamalı.
+  testWidgets('Ekran 02 (geri sayım) banner istemiyor', (WidgetTester tester) async {
     final RecordingAdService adService =
         RecordingAdService(resolvedBannerSize: _adaptiveSize, bannerLoads: true);
     final AppDatabase database = await _newDatabase(tester);
 
     await _pump(tester, adService: adService, database: database, home: const FocusSayacApp());
 
-    expect(adService.bannerRequests, 1);
-    expect(tester.getSize(find.byType(BannerAdSlot)).height, _adaptiveSize.height);
-
-    await _disposeTree(tester);
-  });
-
-  // SPEC.md §10 DoD: "`isPremium` iken hiçbir reklam isteği atılmıyor".
-  testWidgets('premium kullanıcıda banner istenmiyor ve yuva 0',
-      (WidgetTester tester) async {
-    final RecordingAdService adService = RecordingAdService(
-      isPremium: true,
-      resolvedBannerSize: _adaptiveSize,
-      bannerLoads: true,
-    );
-    final AppDatabase database = await _newDatabase(tester, premium: true);
-
-    await _pump(tester, adService: adService, database: database, home: const FocusSayacApp());
-
     expect(find.text('GÜN KALDI'), findsOneWidget);
-    expect(adService.totalRequests, 0);
-    expect(tester.getSize(find.byType(BannerAdSlot)).height, 0);
-
-    await _disposeTree(tester);
-  });
-
-  testWidgets('satın alma sonrası premium olunca açık banner kapanıyor',
-      (WidgetTester tester) async {
-    final RecordingAdService adService =
-        RecordingAdService(resolvedBannerSize: _adaptiveSize, bannerLoads: true);
-    final AppDatabase database = await _newDatabase(tester);
-
-    await _pump(tester, adService: adService, database: database, home: const FocusSayacApp());
-    expect(tester.getSize(find.byType(BannerAdSlot)).height, _adaptiveSize.height);
-
-    // PurchaseService'in `_grantPremium`ının yazdığı bayrak.
-    await tester.runAsync(
-      () => database.appSettingsDao.updateSettings(
-        const AppSettingsTableCompanion(isPremium: Value<bool>(true)),
-      ),
-    );
-    await _settle(tester);
-
-    expect(tester.getSize(find.byType(BannerAdSlot)).height, 0);
+    expect(find.byType(AdWidget), findsNothing);
+    expect(adService.bannerRequests, 0);
+    expect(adService.bannerSizeRequests, 0);
 
     await _disposeTree(tester);
   });
@@ -180,23 +127,7 @@ void main() {
     );
 
     expect(find.text('TOPLAM ODAK'), findsOneWidget);
-    expect(find.byType(BannerAdSlot), findsNothing);
     expect(adService.totalRequests, 0);
-
-    await _disposeTree(tester);
-  });
-
-  // Boyut sorgusu cevapsız kalırsa banner'dan vazgeçilmiyor; 320×50 ile
-  // isteniyor.
-  testWidgets('adaptive boyut alınamazsa 320×50 ile isteniyor', (WidgetTester tester) async {
-    final RecordingAdService adService = RecordingAdService(bannerLoads: true);
-    final AppDatabase database = await _newDatabase(tester);
-
-    await _pump(tester, adService: adService, database: database, home: const FocusSayacApp());
-
-    expect(adService.bannerSizeRequests, 1);
-    expect(adService.bannerRequests, 1);
-    expect(tester.getSize(find.byType(BannerAdSlot)).height, AdSize.banner.height);
 
     await _disposeTree(tester);
   });

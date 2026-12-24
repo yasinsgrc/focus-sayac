@@ -33,7 +33,6 @@ import '../../domain/subjects/subject_catalog.dart';
 import '../../domain/subjects/subject_providers.dart';
 import '../../domain/time/duration_formatter.dart';
 import '../../l10n/gen/app_localizations.dart';
-import '../../services/ads/banner_ad_slot.dart';
 import '../../services/storage/app_database.dart';
 import 'widgets/countdown_ring_painter.dart';
 import 'widgets/exam_picker_sheet.dart';
@@ -171,6 +170,7 @@ class _CountdownScreenState extends ConsumerState<CountdownScreen> with SingleTi
               ),
             ),
           ),
+          const Positioned(left: 0, right: 0, bottom: 0, child: BottomNavScrim()),
           Positioned(
             left: 20,
             right: 20,
@@ -398,8 +398,7 @@ class _CountdownBody extends ConsumerWidget {
 
     // Gövde **yalnızca sığmadığında** kayıyor: `minHeight` ekranın tamamı
     // olduğu için uzun ekranlarda içerik eskisi gibi yerleşiyor ve görünüm
-    // birebir aynı kalıyor. Banner kaydırma alanının dışında — reklam
-    // kaydırılıp gözden kaybolmuyor, yuvası da eskisi gibi altta duruyor.
+    // birebir aynı kalıyor.
     //
     // Haftalık hedef satırı (ROADMAP madde 24) eklenince gerekti: 390x844
     // ekranda 90dp lik adaptive banner ile Ekran 02 nin toplam bosluğu 26px,
@@ -416,7 +415,11 @@ class _CountdownBody extends ConsumerWidget {
                 child: ConstrainedBox(
                   constraints: BoxConstraints(minHeight: constraints.maxHeight),
                   child: Padding(
-                    padding: const EdgeInsets.fromLTRB(26, 6, 26, 0),
+                    // Alt pay kaydırılan içeriğin **içinde**: gövde yüzen
+                    // çubuğun arkasından akıyor, sonunda ODAKLAN çubuğun
+                    // üstünde duruyor. Pay dışarıdayken kartlar ekranın
+                    // ortasında keskin bir çizgiyle kesiliyordu (DECISIONS R11).
+                    padding: const EdgeInsets.fromLTRB(26, 6, 26, kBottomNavReservedSpace),
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.stretch,
                       children: <Widget>[
@@ -908,20 +911,8 @@ class _CountdownBody extends ConsumerWidget {
             },
           ),
         ),
-        // SPEC.md §7.1: banner yalnızca Ekran 02. Yüklenene kadar sıfır
-        // yükseklik (DECISIONS R7).
-        const Padding(
-          padding: EdgeInsets.symmetric(horizontal: 26),
-          child: BannerAdSlot(),
-        ),
-        // Alt gezinme çubuğunun yeri, `BannerAdSlot`ın `bottomMargin`i yerine
-        // burada ayrılıyor (ROADMAP madde 36; Ekran 06 aynısını madde 29'da
-        // yaptı). Yuva reklam **hiç istenmediğinde** — premium ya da UMP onayı
-        // yok — tamamen kapanıyor ve payı da götürüyordu: kaydırılan gövdenin
-        // sonu, yani ODAKLAN'ın kendisi, çubuğun arkasında kalıyordu. Sabit
-        // yerleşimde farkı alttaki boşluk yutuyordu, madde 24'te ekran
-        // kaydırmaya geçince kusur görünür hâle geldi.
-        const SizedBox(height: kBottomNavReservedSpace),
+        // Banner yok (DECISIONS R11): uygulamada tek reklam biçimi günde en
+        // fazla iki geçiş reklamı.
       ],
     );
   }

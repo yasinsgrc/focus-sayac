@@ -1620,6 +1620,16 @@ Kararlar: `DECISIONS.md` "R10".
   animasyonlu soğuma/ısınma, tutuşma.
 - Saniyeler kayarak değişiyor; ✕ köşede; ders + bugünkü bağlam satırı.
 
+## 47. Soluk çemberler, banner'ın kaldırılması, alt çubuk arkası ✅ bitti
+
+543 Dart testi geçiyor; `flutter analyze` temiz; emülatörde Ekran 02/03/04/06
+açık ve koyu temada kontrol edildi (`.verify/s11–s19`). Kararlar:
+`DECISIONS.md` "R11".
+
+- Bantlanan büyük radyal parıltılar (Ekran 03 halka içi, 04, 06) kaldırıldı.
+- Banner kaldırıldı; tek reklam biçimi günde en fazla iki geçiş reklamı.
+- Ekran 02/06'da içerik çubuğun arkasından akıyor, keskin kesim yok.
+
 ## Yayın öncesi son kontrol (SPEC §10 DoD)
 
 - [x] `flutter analyze` 0 hata / 0 uyarı

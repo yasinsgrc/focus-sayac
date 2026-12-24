@@ -86,6 +86,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
               ),
             ),
           ),
+          const Positioned(left: 0, right: 0, bottom: 0, child: BottomNavScrim()),
           Positioned(
             left: 20,
             right: 20,
