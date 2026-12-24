@@ -99,6 +99,37 @@ void main() {
   Iterable<MethodCall> sends() =>
       calls.where((MethodCall call) => call.method == 'show' || call.method == 'zonedSchedule');
 
+  // PROJE_INCELEME §5.3: kalıcı bildirim kilit ekranında kalan süreyi
+  // sistemin kendi geri sayımıyla gösteriyor; uygulama saniye başı
+  // güncelleme yapmıyor.
+  test('kalıcı odak bildirimi bitişe sistem geri sayımı kuruyor', () async {
+    final NotificationService service = await serviceWith(notificationsEnabled: true);
+    final DateTime endAt = DateTime.utc(2027, 1, 10, 12, 25);
+
+    await service.showOngoingFocus(cyclePosition: 2, endAtUtc: endAt);
+
+    final MethodCall show = calls.singleWhere((MethodCall c) => c.method == 'show');
+    final Map<Object?, Object?> specifics =
+        (show.arguments as Map<Object?, Object?>)['platformSpecifics']! as Map<Object?, Object?>;
+    expect(specifics['ongoing'], isTrue);
+    expect(specifics['usesChronometer'], isTrue);
+    expect(specifics['chronometerCountDown'], isTrue);
+    expect(specifics['showWhen'], isTrue);
+    expect(specifics['when'], endAt.millisecondsSinceEpoch);
+  });
+
+  test('bitiş verilmezse kalıcı bildirim saat göstermiyor', () async {
+    final NotificationService service = await serviceWith(notificationsEnabled: true);
+
+    await service.showOngoingFocus(cyclePosition: 1);
+
+    final MethodCall show = calls.singleWhere((MethodCall c) => c.method == 'show');
+    final Map<Object?, Object?> specifics =
+        (show.arguments as Map<Object?, Object?>)['platformSpecifics']! as Map<Object?, Object?>;
+    expect(specifics['usesChronometer'], isFalse);
+    expect(specifics['showWhen'], isFalse);
+  });
+
   // SPEC.md Ekran 07 "Bildirimler" ana anahtarı. Kapı tek noktada
   // (`NotificationService`) uygulanıyor; çağıranların hiçbiri kontrol
   // yapmadığı için kapının kendisi test edilmeli.

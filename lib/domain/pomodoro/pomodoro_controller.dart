@@ -168,7 +168,10 @@ class PomodoroController extends Notifier<PomodoroPhase> {
       focusMinutes: focusMinutes,
       breakMinutes: breakMinutes,
     );
-    await _notifications.showOngoingFocus(cyclePosition: cyclePosition);
+    await _notifications.showOngoingFocus(
+      cyclePosition: cyclePosition,
+      endAtUtc: startedAt.add(Duration(seconds: plannedSec)),
+    );
     await _haptic();
   }
 
@@ -221,7 +224,10 @@ class PomodoroController extends Notifier<PomodoroPhase> {
         focusMinutes: current.plannedDurationSec ~/ 60,
         breakMinutes: breakMinutes,
       );
-      await _notifications.showOngoingFocus(cyclePosition: current.cyclePosition);
+      await _notifications.showOngoingFocus(
+        cyclePosition: current.cyclePosition,
+        endAtUtc: virtualStart.add(Duration(seconds: current.plannedDurationSec)),
+      );
       await _haptic();
     }
   }

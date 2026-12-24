@@ -174,7 +174,11 @@ class NotificationService {
         playSound: false,
       );
 
-  AndroidNotificationDetails get _ongoingAndroidDetails => AndroidNotificationDetails(
+  /// [endAtUtc] verilirse bildirim seansın bitişine **sistemin kendi**
+  /// geri sayımını çizer (`usesChronometer` + `chronometerCountDown`):
+  /// kilit ekranında kalan süre görünür, uygulama saniye başına bildirim
+  /// güncellemez, ön plan servisi gerekmez (PROJE_INCELEME §5.3).
+  AndroidNotificationDetails _ongoingAndroidDetails({DateTime? endAtUtc}) => AndroidNotificationDetails(
         'ongoing_focus',
         _l10n.notificationChannelOngoingName,
         channelDescription: _l10n.notificationChannelOngoingDescription,
@@ -182,7 +186,10 @@ class NotificationService {
         priority: Priority.low,
         ongoing: true,
         autoCancel: false,
-        showWhen: false,
+        showWhen: endAtUtc != null,
+        when: endAtUtc?.millisecondsSinceEpoch,
+        usesChronometer: endAtUtc != null,
+        chronometerCountDown: endAtUtc != null,
         playSound: false,
         enableVibration: false,
       );
@@ -402,18 +409,18 @@ class NotificationService {
     await _plugin?.cancel(id: _breakEndNotificationId);
   }
 
-  /// SPEC.md Ekran 12 "Kalıcı" — `ongoing:true, autoCancel:false`. Canlı
-  /// saniye güncellemesi yapılmaz (foreground service gerektirir, pil
-  /// yakar — DECISIONS.md Faz 5/6 kararı); yalnızca döngü konumu değişince
-  /// yeniden çağrılır.
-  Future<void> showOngoingFocus({required int cyclePosition}) async {
+  /// SPEC.md Ekran 12 "Kalıcı" — `ongoing:true, autoCancel:false`. Uygulama
+  /// saniye güncellemesi yapmaz (foreground service gerektirir, pil yakar —
+  /// DECISIONS.md Faz 5/6 kararı); kalan süreyi [endAtUtc] üzerinden sistem
+  /// kronometresi sayar. Yalnızca seans başlayınca / devam edince çağrılır.
+  Future<void> showOngoingFocus({required int cyclePosition, DateTime? endAtUtc}) async {
     final FlutterLocalNotificationsPlugin? plugin = _plugin;
     if (plugin == null) return;
     if (await _allowedPreferences() == null) return;
     await plugin.show(
       id: _ongoingFocusNotificationId,
       title: _l10n.notificationOngoingTitle(cyclePosition),
-      notificationDetails: NotificationDetails(android: _ongoingAndroidDetails),
+      notificationDetails: NotificationDetails(android: _ongoingAndroidDetails(endAtUtc: endAtUtc)),
     );
   }
 
