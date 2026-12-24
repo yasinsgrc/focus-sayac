@@ -9,7 +9,10 @@ import 'package:focussayac/core/icons/app_icons.dart';
 import '../../core/router/route_paths.dart';
 import '../../core/theme/app_colors.dart';
 import '../../core/theme/app_typography.dart';
+import '../../domain/countdown/countdown_math.dart';
+import '../../domain/exams/exam_providers.dart';
 import '../../domain/pomodoro/pomodoro_controller.dart';
+import '../countdown/widgets/exam_picker_sheet.dart';
 import '../../l10n/gen/app_localizations.dart';
 import '../../services/consent/consent_service.dart';
 import '../../services/notifications/notification_service.dart';
@@ -41,6 +44,21 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> with Ticker
   /// akışı baştan başlatmasını engelleyen kapı.
   bool _busy = false;
 
+  /// PROJE_INCELEME §5.1: ilk adım "Hangi sınava hazırlanıyorsun?". Seçim
+  /// anında yazılıyor (`activeExamSwitcherProvider`); uygulama bu adımda
+  /// öldürülürse onboarding yeniden açılıyor ve seçim yerinde duruyor.
+  bool _examChosen = false;
+
+  Future<void> _chooseExam(int examId) async {
+    await ref.read(activeExamSwitcherProvider).switchTo(examId);
+    if (mounted) setState(() => _examChosen = true);
+  }
+
+  Future<void> _chooseOwnExam() async {
+    await showExamPickerSheet(context);
+    if (mounted) setState(() => _examChosen = true);
+  }
+
   @override
   void dispose() {
     _shimmer.dispose();
@@ -48,10 +66,11 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> with Ticker
     super.dispose();
   }
 
-  /// Ekranın iki çıkışının ortak kuyruğu. Aradaki tek fark izin isteği:
-  /// "Şimdi değil" izinsiz devam eder (SPEC DoD — uygulama izinsiz de tam
-  /// çalışır), ama UMP onayı **her iki** çıkışta da toplanır; onay reklamın
-  /// yasal ön koşulu, bildirim izninin bir alt seçeneği değil.
+  /// Ekranın iki çıkışının ortak kuyruğu. "Şimdi değil" izinsiz devam eder
+  /// (SPEC DoD — uygulama izinsiz de tam çalışır) ve seans **açmaz**,
+  /// kullanıcıyı geri sayıma bırakır; UMP onayı ise **her iki** çıkışta da
+  /// toplanır — onay reklamın yasal ön koşulu, bildirim izninin bir alt
+  /// seçeneği değil.
   Future<void> _finish({required bool grantPermissions}) async {
     if (_busy) return;
     setState(() => _busy = true);
@@ -66,14 +85,17 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> with Ticker
       await ref.read(appSettingsDaoProvider).updateSettings(
             const AppSettingsTableCompanion(onboardingCompleted: Value<bool>(true)),
           );
-      // Onboarding'in son adımı doğrudan ilk seansı **başlatıyor**: alışkanlık,
-      // ilk seans o oturumda tamamlanırsa kuruluyor. Eskiden ekran kullanıcıyı
-      // geri sayıma bırakıyordu ve ilk pomodoro'yu bulmak onun işiydi.
+      // "İZİN VER VE BAŞLA" ilk seansı doğrudan **başlatıyor**: alışkanlık,
+      // ilk seans o oturumda tamamlanırsa kuruluyor. Süre kısa
+      // ([kFirstSessionMinutes]) ve Ekran 01 bunu metninde söylüyor.
       //
-      // İki çıkış da aynı yere gidiyor: "Şimdi değil" izinleri reddediyor,
-      // seansı değil. Süre kısa ([kFirstSessionMinutes]) ve Ekran 01 bunu
-      // metninde söylüyor; istemeyen kullanıcı "X" ile çıkabiliyor (Ekran 10'un
-      // iptal onayı zaten bu yolda).
+      // "Şimdi değil" ise seans açmıyor (PROJE_INCELEME §5.1): geri sayım
+      // uygulaması indiren kişi önce kendi sınavına kalan günü görüyor,
+      // seansı oradan istediği zaman başlatıyor.
+      if (!grantPermissions) {
+        if (mounted) context.go(RoutePaths.countdown);
+        return;
+      }
       await ref.read(pomodoroControllerProvider.notifier).startFocus(
             minutesOverride: kFirstSessionMinutes,
           );
@@ -128,7 +150,9 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> with Ticker
                   child: IntrinsicHeight(
             child: Padding(
               padding: const EdgeInsets.fromLTRB(30, 40, 30, 32),
-              child: Column(
+              child: !_examChosen
+                  ? _ExamStep(spin: _spin, onPreset: _chooseExam, onOwn: _chooseOwnExam)
+                  : Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: <Widget>[
                   Align(
@@ -279,6 +303,137 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> with Ticker
             ),
           ),
         ],
+      ),
+    );
+  }
+}
+
+/// Ekran 01'in ilk adımı: hazır sınavlar kart olarak (kalan günle) +
+/// "Kendi sınavım" (Ekran 02'nin sınav seçicisini açar; orada kullanıcı
+/// kendi sınavını ekleyebiliyor). Karta dokunmak seçip ikinci adıma geçirir.
+class _ExamStep extends ConsumerWidget {
+  const _ExamStep({required this.spin, required this.onPreset, required this.onOwn});
+
+  final Animation<double> spin;
+  final Future<void> Function(int examId) onPreset;
+  final Future<void> Function() onOwn;
+
+  /// Hedef kitlenin büyüklüğüne göre sabit sıra; tarihe göre sıralansaydı
+  /// ALES başa geçerdi.
+  static const List<String> _order = <String>['yks', 'lgs', 'kpss_lisans', 'ales'];
+
+  static int _rank(Exam e) {
+    final int i = _order.indexOf(e.presetKey ?? '');
+    return i < 0 ? _order.length : i;
+  }
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final AppColors colors = Theme.of(context).extension<AppColors>()!;
+    final AppLocalizations l10n = AppLocalizations.of(context);
+    final DateTime nowUtc = DateTime.now().toUtc();
+    final List<Exam> presets = (ref.watch(allExamsProvider).value ?? const <Exam>[])
+        .where((Exam e) => e.isPreset)
+        .toList()
+      ..sort((Exam a, Exam b) => _rank(a).compareTo(_rank(b)));
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: <Widget>[
+        Align(alignment: Alignment.centerLeft, child: _FlameBadge(spin: spin)),
+        const SizedBox(height: 30),
+        Text(
+          l10n.onboardingKicker,
+          style: AppTypography.kicker(fontSize: AppTextSize.kicker, color: colors.neutral600),
+        ),
+        const SizedBox(height: 12),
+        Text(
+          l10n.onboardingExamQuestion,
+          style: AppTypography.label(fontSize: AppTextSize.titleLg, weight: FontWeight.w600, color: colors.text),
+        ),
+        const SizedBox(height: 10),
+        Text(
+          l10n.onboardingExamDescription,
+          style: AppTypography.body(fontSize: AppTextSize.md, color: colors.neutral400),
+        ),
+        const SizedBox(height: 24),
+        ClipRRect(
+          borderRadius: BorderRadius.circular(22),
+          child: ColoredBox(
+            color: colors.divider,
+            child: Column(
+              children: <Widget>[
+                for (int i = 0; i < presets.length; i++) ...<Widget>[
+                  if (i > 0) const SizedBox(height: 1),
+                  _ExamCard(
+                    title: presets[i].name,
+                    subtitle: presets[i].subtitle,
+                    trailing: l10n.onboardingExamDaysLeft(daysTo(presets[i].dateUtc, nowUtc)),
+                    onTap: () => onPreset(presets[i].id),
+                  ),
+                ],
+                const SizedBox(height: 1),
+                _ExamCard(
+                  title: l10n.onboardingExamOther,
+                  subtitle: l10n.onboardingExamOtherSubtitle,
+                  trailing: null,
+                  onTap: onOwn,
+                ),
+              ],
+            ),
+          ),
+        ),
+        const Spacer(),
+      ],
+    );
+  }
+}
+
+class _ExamCard extends StatelessWidget {
+  const _ExamCard({required this.title, required this.subtitle, required this.trailing, required this.onTap});
+
+  final String title;
+  final String? subtitle;
+  final String? trailing;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final AppColors colors = Theme.of(context).extension<AppColors>()!;
+    return Material(
+      color: colors.surfaceCard,
+      child: InkWell(
+        onTap: onTap,
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(minHeight: 56),
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 12),
+            child: Row(
+              children: <Widget>[
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    mainAxisSize: MainAxisSize.min,
+                    children: <Widget>[
+                      Text(
+                        title,
+                        style: AppTypography.label(fontSize: AppTextSize.lg, weight: FontWeight.w500, color: colors.text),
+                      ),
+                      if (subtitle != null && subtitle!.isNotEmpty) ...<Widget>[
+                        const SizedBox(height: 2),
+                        Text(subtitle!, style: AppTypography.body(fontSize: AppTextSize.sm, color: colors.neutral500)),
+                      ],
+                    ],
+                  ),
+                ),
+                if (trailing != null)
+                  Text(trailing!, style: AppTypography.label(fontSize: AppTextSize.md, color: colors.ember)),
+                const SizedBox(width: 10),
+                Icon(AppIconsRegular.caretRight, size: 13, color: colors.neutral700),
+              ],
+            ),
+          ),
+        ),
       ),
     );
   }

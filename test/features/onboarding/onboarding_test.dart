@@ -133,9 +133,25 @@ Future<void> _disposeTree(WidgetTester tester) async {
   await tester.pumpAndSettle();
 }
 
+/// Ekran 01'in ilk adımı (PROJE_INCELEME §5.1): sınav kartına dokunmak seçip
+/// izin adımına geçiriyor.
+Future<void> _chooseExam(WidgetTester tester, String name) async {
+  await tester.tap(find.text(name));
+  await _settle(tester);
+}
+
 void main() {
   testWidgets('ilk açılışta Ekran 01 gösteriliyor', (WidgetTester tester) async {
     await _pumpApp(tester, onboardingCompleted: false);
+
+    // İlk adım sınav sorusu; dört hazır sınav kalan günüyle + kendi sınavı.
+    expect(find.text('Hangi sınava hazırlanıyorsun?'), findsOneWidget);
+    for (final String name in <String>['YKS', 'LGS', 'KPSS Lisans', 'ALES', 'Kendi sınavım']) {
+      expect(find.text(name), findsOneWidget);
+    }
+    expect(find.text('İZİN VER VE BAŞLA'), findsNothing);
+
+    await _chooseExam(tester, 'YKS');
 
     expect(find.text('MEŞALE\nSENDE'), findsOneWidget);
     expect(find.text('İZİN VER VE BAŞLA'), findsOneWidget);
@@ -161,6 +177,7 @@ void main() {
     final _Harness harness = await _pumpApp(tester, onboardingCompleted: false);
     expect(harness.notifications.permissionRequests, 0);
 
+    await _chooseExam(tester, 'YKS');
     await tester.tap(find.text('İZİN VER VE BAŞLA'));
     await _settle(tester, rounds: 10);
 
@@ -187,14 +204,14 @@ void main() {
     await _disposeTree(tester);
   });
 
-  testWidgets('"Şimdi değil" izin istemeden ilk seansı başlatıyor', (WidgetTester tester) async {
+  testWidgets('"Şimdi değil" izin istemeden geri sayıma gidiyor, seans açmıyor', (WidgetTester tester) async {
     final _Harness harness = await _pumpApp(tester, onboardingCompleted: false);
 
+    await _chooseExam(tester, 'YKS');
     await tester.tap(find.text('Şimdi değil'));
     await _settle(tester, rounds: 10);
 
-    // SPEC DoD "İzinler reddedildiğinde uygulama tam çalışıyor": izin hiç
-    // istenmeden seans açılıyor.
+    // SPEC DoD "İzinler reddedildiğinde uygulama tam çalışıyor".
     expect(harness.notifications.permissionRequests, 0);
     // Onay akışı yine de çalışıyor — reklamın yasal ön koşulu, bildirim
     // izninin bir alt seçeneği değil.
@@ -203,12 +220,29 @@ void main() {
       (await _read(tester, harness.database.appSettingsDao.getSettings)).onboardingCompleted,
       isTrue,
     );
-    // "Şimdi değil" izinleri reddediyor, seansı değil: iki çıkış da aynı yere
-    // gidiyor.
-    expect(find.text('ODAK SÜRÜYOR'), findsOneWidget);
+    // PROJE_INCELEME §5.1: kullanıcı önce kendi sınavına kalan günü görüyor;
+    // zorla seansa sokulmuyor.
+    expect(find.text('GÜN KALDI'), findsOneWidget);
+    expect(find.text('ODAK SÜRÜYOR'), findsNothing);
     final List<PomodoroSession> sessions =
         await _read(tester, () => harness.database.pomodoroSessionDao.watchAllSessions().first);
-    expect(sessions.single.plannedDurationSec, kFirstSessionMinutes * 60);
+    expect(sessions, isEmpty);
+
+    await _disposeTree(tester);
+  });
+
+
+
+  testWidgets('sınav kartı aktif sınavı değiştirip izin adımına geçiriyor', (WidgetTester tester) async {
+    final _Harness harness = await _pumpApp(tester, onboardingCompleted: false);
+
+    await _chooseExam(tester, 'LGS');
+
+    final Exam? active = await _read(tester, harness.database.examDao.getActiveExam);
+    expect(active?.presetKey, 'lgs');
+    final AppSettingsTableData settings = await _read(tester, harness.database.appSettingsDao.getSettings);
+    expect(settings.activeExamId, active?.id);
+    expect(find.text('İZİN VER VE BAŞLA'), findsOneWidget);
 
     await _disposeTree(tester);
   });

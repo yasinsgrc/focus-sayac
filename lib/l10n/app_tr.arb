@@ -12,19 +12,30 @@
     "description": "Alt çubuktaki eylem yuvasının ekran okuyucu adı (madde 28). Görsel karşılığı yok: yuva yalnızca ikon, etiket beşte birlik paya sığmıyor."
   },
 
-  "onboardingKicker": "Y2K · ODAK PROTOKOLÜ",
+  "onboardingKicker": "SINAVINA KAÇ GÜN KALDI?",
   "onboardingTitle": "MEŞALE\nSENDE",
-  "onboardingDescription": "Sınavına kalan süreyi gör, seriyi kırmadan odaklan. Her şey cihazında kalır. İlk seansın {minutes} dakika.",
+  "onboardingDescription": "Sınavına kalan süreyi gör, seriyi kırmadan odaklan. Her şey cihazında kalır. Başlarsan ilk seansın {minutes} dakika.",
   "@onboardingDescription": {
     "description": "Süre kFirstSessionMinutes'ten geliyor. Ekran 01'in iki çıkışı da doğrudan ilk odak seansını açtığı için beklenti burada kuruluyor; eskiden metin sabit '25 dakikalık seanslar' diyordu ve ilk seansın süresiyle çelişiyordu.",
     "placeholders": { "minutes": { "type": "int" } }
   },
   "onboardingPermissionNotificationTitle": "Bildirim",
-  "onboardingPermissionNotificationSubtitle": "Seans bitişi ve seri hatırlatması",
-  "onboardingPermissionAlarmTitle": "Tam zamanlı alarm",
-  "onboardingPermissionAlarmSubtitle": "Arka planda da doğru anda biter",
+  "onboardingPermissionNotificationSubtitle": "Seans bitince ve serin tehlikedeyken haber veririz",
+  "onboardingPermissionAlarmTitle": "Tam zamanında",
+  "onboardingPermissionAlarmSubtitle": "Telefon kilitliyken de seans dakikasında biter",
   "onboardingGrantAndStart": "İZİN VER VE BAŞLA",
   "onboardingNotNow": "Şimdi değil",
+  "@onboardingNotNow": {
+    "description": "İzin istemeden geri sayıma gider; seans başlatmaz (PROJE_INCELEME §5.1)."
+  },
+  "onboardingExamQuestion": "Hangi sınava hazırlanıyorsun?",
+  "onboardingExamOther": "Kendi sınavım",
+  "onboardingExamDescription": "Geri sayım ve hatırlatmalar bu sınava göre kurulur. Sonra istediğin zaman değiştirebilirsin.",
+  "onboardingExamOtherSubtitle": "Tarihini kendin gir",
+  "onboardingExamDaysLeft": "{days} gün",
+  "@onboardingExamDaysLeft": {
+    "placeholders": { "days": { "type": "int" } }
+  },
 
   "countdownTarget": "HEDEF",
   "countdownDaysLeft": "GÜN KALDI",
