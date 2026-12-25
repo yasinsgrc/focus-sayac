@@ -1,7 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!--
-  updatePeriodMillis 0: sistemin garantisiz 30 dakikalik dongusu yerine
-  RefreshScheduler saat basina hizalanmis kendi alarmini kuruyor.
+  Asil tazeleme RefreshScheduler alarmi: sayinin degistigi ana kuruluyor.
+  updatePeriodMillis yalnizca yedek (DECISIONS R14): uygulamanin alarmini
+  pil kisitlamasi yutarsa sistem saatte bir kendisi tazeliyor.
   previewLayout (API 31+) gercek yerlesimi onizleme olarak gosteriyor,
   ayri bir statik PNG bakimi gerekmiyor.
 -->
@@ -14,5 +15,5 @@
     android:resizeMode="horizontal|vertical"
     android:targetCellHeight="2"
     android:targetCellWidth="4"
-    android:updatePeriodMillis="0"
+    android:updatePeriodMillis="3600000"
     android:widgetCategory="home_screen" />

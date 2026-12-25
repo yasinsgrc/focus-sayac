@@ -66,7 +66,10 @@ final Provider<HomeWidgetSnapshot?> homeWidgetSnapshotProvider =
   return HomeWidgetSnapshot(
     examName: exam.name,
     examSubtitle: exam.subtitle,
-    targetUtc: examTargetUtc(exam),
+    // `dateUtc` sınav ANI (TR 10:15 = 07:15 UTC); `timeOfDay` yalnızca aynı
+    // saatin TR metni. İkisini birleştirmek hedefi 3 saat ileri atıyor ve
+    // widget her gün 3 saat boyunca bir gün fazla gösteriyordu (R14).
+    targetUtc: exam.dateUtc,
     // Widget'lar Flutter tema agacinin disinda, sistem temasini izliyor
     // (`FocusPalette` + `values-night`). Uygulama ici "Acik/Koyu" secimi burada
     // yanlis cevap olurdu: kullanici koyu secse bile launcher acik kalabilir.
@@ -124,23 +127,6 @@ AppColors _systemPalette() {
       : AppColors.light();
 }
 
-/// `Exam.dateUtc` günü, `Exam.timeOfDay` ("HH:mm") saati taşır — geri sayım
-/// ekranı ikisini birlikte kullanır, widget'ın da aynı anı görmesi gerekir.
-/// Saat alanı bozuksa günün başlangıcına düşülür: widget'ın hiç çizilmemesi,
-/// bir saat kayması göstermesinden daha kötü olurdu.
-DateTime examTargetUtc(Exam exam) {
-  final List<String> parts = exam.timeOfDay.split(':');
-  final int hour = parts.length == 2 ? int.tryParse(parts[0]) ?? 0 : 0;
-  final int minute = parts.length == 2 ? int.tryParse(parts[1]) ?? 0 : 0;
-  return DateTime.utc(
-    exam.dateUtc.year,
-    exam.dateUtc.month,
-    exam.dateUtc.day,
-    hour,
-    minute,
-  );
-}
-
 /// Anlık görüntü her değiştiğinde widget'ları tazeleyen görünmez bileşen.
 /// Tek işi dinlemek; hiçbir şey çizmez, [child]'ı olduğu gibi geçirir.
 class HomeWidgetSyncScope extends ConsumerStatefulWidget {
@@ -177,6 +163,11 @@ class _HomeWidgetSyncScopeState extends ConsumerState<HomeWidgetSyncScope>
           if (mounted) _push(ref.read(homeWidgetSnapshotProvider));
         }),
       );
+    } else if (state == AppLifecycleState.paused) {
+      // Uygulama açıkken gün dönmüş olabilir: Ekran 02 kendi saniyesiyle
+      // güncelleniyor ama provider değişmediği için widget'a haber gitmiyor.
+      // Ana ekrana dönen kullanıcı iki yüzeyde aynı sayıyı görsün.
+      _push(ref.read(homeWidgetSnapshotProvider));
     }
   }
 

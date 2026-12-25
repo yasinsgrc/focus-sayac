@@ -4361,3 +4361,32 @@ Halka ve çubuk durgun; dakikada bir `RTC` (uyandırmayan) alarmla yeniden
 bildirimi siliyor, kurtarılan seans kilit ekranından kayboluyordu.
 `PomodoroController.build` artık kurtarılan odak/duraklatılmış seansın
 bildirimini yeniden çiziyor.
+
+## R14 — Widget'ın kalan günü uygulamayla aynı (26 Aralık 2026)
+
+Telefon testinde uygulama 260, widget 261 gösterdi.
+
+**Asıl neden: hedef 3 saat ileri yazılıyordu.** `Exam.dateUtc` sınav anının
+kendisi (TR 10:15 = 07:15 UTC), `timeOfDay` aynı saatin TR metni.
+`examTargetUtc` ikisini birleştirip 10:15 **UTC** üretiyordu. Gün sayısı sınav
+saatinde düştüğü için widget her gün 10:15-13:15 arasında bir gün fazla
+gösteriyordu; uygulamayı açmak da düzeltmiyordu, çünkü yazılan hedef yanlıştı.
+Fonksiyon silindi, hedef doğrudan `exam.dateUtc`.
+
+**Tazeleme anı sayının değiştiği an.** Alarm duvar saatinin saat başına
+kuruluydu, oysa gün ve saat sınavın dakikasında (:15) düşüyor: her değişim en az
+45 dakika geç görünüyordu. `RefreshScheduler.nextRefreshMillis` artık kalan
+sürenin bir sonraki tam saatini hesaplıyor. Kesin alarm izni varsa `setExact`,
+yoksa 10 dakikalık `setWindow` (eski `set`in penceresi sürenin dörtte üçüne
+kadar açılıyordu). İkisi de `RTC`, cihazı uyandırmıyor. Yeni izin istenmiyor.
+
+**Sistem yedeği.** `updatePeriodMillis` 0 → 1 saat. Bazı üreticilerin pil
+kısıtlaması uygulama alarmını yutabiliyor; bu döngüyü sistemin kendisi
+çalıştırıyor. Bedeli saatte en çok bir kısa uyanma.
+
+**Uygulamadan çıkarken de tazeleme** (`paused`): gün, uygulama açıkken dönerse
+Ekran 02 kendi saniyesiyle güncelleniyor ama widget'a haber gitmiyordu.
+
+**Meşale widget'ı Dart listesinde yoktu:** seans bitince hemen değil, bir
+sonraki alarmda tazeleniyordu. Test artık listeyi manifestle karşılaştırıyor;
+sabit `hasLength(5)` eksiği doğru sayıyordu.

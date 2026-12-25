@@ -5,7 +5,7 @@ import 'package:home_widget/home_widget.dart';
 import '../../domain/widgets/home_widget_snapshot.dart';
 
 /// Ana ekran widget'larının Kotlin tarafıyla tek temas noktası. Anlık
-/// görüntüyü paylaşılan `SharedPreferences`e yazar, sonra beş sağlayıcıyı da
+/// görüntüyü paylaşılan `SharedPreferences`e yazar, sonra altı sağlayıcıyı da
 /// yeniden çizdirir.
 class HomeWidgetService {
   const HomeWidgetService();
@@ -14,7 +14,7 @@ class HomeWidgetService {
   /// adlarıyla birebir aynı olmak zorunda.
   static const String androidWidgetPackage = 'com.app.odaq.widget';
 
-  /// Beş widget'ın sağlayıcı sınıfları. Yeni bir widget eklendiğinde bu liste
+  /// Altı widget'ın sağlayıcı sınıfları. Yeni bir widget eklendiğinde bu liste
   /// ve manifest birlikte güncellenir.
   static const List<String> providerClassNames = <String>[
     'RingWidgetProvider',
@@ -22,6 +22,7 @@ class HomeWidgetService {
     'StreakWidgetProvider',
     'QuickFocusWidgetProvider',
     'PanoramaWidgetProvider',
+    'FlameWidgetProvider',
   ];
 
   /// Anlık görüntüyü yazar ve widget'ları tazeler.

@@ -1652,6 +1652,15 @@ edildi (`.verify/n16a`, `c3–c5`). Kararlar: `DECISIONS.md` "R13".
 - Android 15-: halka + alev, büyük kalan süre, ilerleme çubuğu.
 - Kurtarılan seansın bildirimi yeniden çiziliyor.
 
+## 50. Widget'ın kalan günü uygulamayla aynı ✅ bitti
+
+Karar: DECISIONS R14.
+
+- Widget'a giden hedef artık uygulamanın saydığı an (3 saatlik kayma giderildi).
+- Tazeleme, sayının değiştiği dakikaya kuruluyor; sistemin saatlik döngüsü yedek.
+- Uygulamadan çıkarken widget'lar bir kez daha çiziliyor.
+- Meşale widget'ı da seans bitiminde hemen tazeleniyor.
+
 ## Yayın öncesi son kontrol (SPEC §10 DoD)
 
 - [x] `flutter analyze` 0 hata / 0 uyarı
