@@ -4,13 +4,17 @@ import android.app.AlarmManager
 import android.app.NotificationChannel
 import android.app.NotificationManager
 import android.app.PendingIntent
+import android.content.ActivityNotFoundException
 import android.content.Context
 import android.content.Intent
 import android.content.SharedPreferences
 import android.os.Build
 import android.graphics.drawable.Icon
+import android.net.Uri
 import android.os.Bundle
 import android.os.SystemClock
+import android.provider.Settings
+import android.util.Log
 import android.view.View
 import android.widget.RemoteViews
 import androidx.annotation.RequiresApi
@@ -120,10 +124,20 @@ object FocusLiveNotifier {
         ensureChannel(context)
         val manager = NotificationManagerCompat.from(context)
         if (!manager.areNotificationsEnabled()) return
+        // Uretici degisiklikleri ozel gorunumu ya da canli guncellemeyi
+        // reddedebilir. Eskiden hata sessizce yutuluyor ve seans kilit
+        // ekraninda hic gorunmuyordu; simdi en sade hale dusuluyor (R16).
         try {
             manager.notify(NOTIFICATION_ID, build(context, phase, nowMillis))
         } catch (_: SecurityException) {
             // POST_NOTIFICATIONS geri alinmis olabilir; seans yine suruyor.
+        } catch (error: RuntimeException) {
+            Log.w("OdaqFocusLive", "Odak bildirimi cizilemedi, sade hali deneniyor", error)
+            try {
+                manager.notify(NOTIFICATION_ID, buildPlain(context, phase, nowMillis))
+            } catch (plainError: RuntimeException) {
+                Log.w("OdaqFocusLive", "Sade odak bildirimi de gosterilemedi", plainError)
+            }
         }
         armTick(context, phase, nowMillis)
         writeWidgetSession(context, phase, nowMillis)
@@ -158,6 +172,50 @@ object FocusLiveNotifier {
         } else {
             texts.text(Text.REMAINING_TEMPLATE, "%s").replace("%s", FocusPhaseMath.clock(phase.remainingAtPauseSec))
         }
+
+    /** Sistemin kendi sablonu, ozel gorunum yok: her cihazda cizilen hal. */
+    fun buildPlain(context: Context, phase: FocusPhaseMath.Phase, nowMillis: Long): android.app.Notification =
+        NotificationCompat.Builder(context, CHANNEL_ID).apply {
+            val texts = prefs(context)
+            applyCommon(context, phase, nowMillis)
+            setContentTitle(titleFor(texts, phase))
+            setContentText(bodyFor(texts, phase))
+            addActionsFor(context, phase) { label, intent -> addAction(0, label, intent) }
+        }.build()
+
+    /** Uygulama izni VE kanal acik mi. Kanal henuz yoksa acik sayiliyor. */
+    fun canShow(context: Context): Boolean {
+        if (!NotificationManagerCompat.from(context).areNotificationsEnabled()) return false
+        return !channelBlocked(context)
+    }
+
+    private fun channelBlocked(context: Context): Boolean {
+        if (Build.VERSION.SDK_INT < 26) return false
+        val manager = context.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
+        return manager.getNotificationChannel(CHANNEL_ID)?.importance == NotificationManager.IMPORTANCE_NONE
+    }
+
+    /** Telefonun bildirim ayari; yalnizca kanal kapaliysa dogrudan kanalin sayfasi. */
+    fun openSettings(context: Context) {
+        val appDetails = Intent(
+            Settings.ACTION_APPLICATION_DETAILS_SETTINGS,
+            Uri.fromParts("package", context.packageName, null),
+        )
+        val enabled = NotificationManagerCompat.from(context).areNotificationsEnabled()
+        val target = when {
+            Build.VERSION.SDK_INT < 26 -> appDetails
+            enabled && channelBlocked(context) -> Intent(Settings.ACTION_CHANNEL_NOTIFICATION_SETTINGS)
+                .putExtra(Settings.EXTRA_APP_PACKAGE, context.packageName)
+                .putExtra(Settings.EXTRA_CHANNEL_ID, CHANNEL_ID)
+            else -> Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS)
+                .putExtra(Settings.EXTRA_APP_PACKAGE, context.packageName)
+        }
+        try {
+            context.startActivity(target.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+        } catch (_: ActivityNotFoundException) {
+            context.startActivity(appDetails.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+        }
+    }
 
     private fun buildCustom(context: Context, phase: FocusPhaseMath.Phase, nowMillis: Long) =
         NotificationCompat.Builder(context, CHANNEL_ID).apply {

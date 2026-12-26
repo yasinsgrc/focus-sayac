@@ -5,10 +5,11 @@ import io.flutter.plugin.common.BinaryMessenger
 import io.flutter.plugin.common.MethodChannel
 
 /**
- * Dart `FocusLiveChannel` ile kopru. Uc yontem:
+ * Dart `FocusLiveChannel` ile kopru:
  * - `render`: metinleri kaydeder, kalici faz kaydindan bildirimi cizer
  *   (Dart once kaydi yaziyor, sonra bunu cagiriyor - tek gercek kaynagi kayit).
  * - `cancel`: bildirimi kaldirir.
+ * - `canShow` / `openSettings`: izin ve kanal durumu, sistem ayari (R16).
  * - `cancelEndAlarm`: kilit ekranindan kurulmus bitis alarmini kaldirir.
  */
 object FocusLiveChannel {
@@ -31,6 +32,11 @@ object FocusLiveChannel {
                 }
                 "cancelEndAlarm" -> {
                     FocusLiveNotifier.cancelEndAlarm(appContext)
+                    result.success(null)
+                }
+                "canShow" -> result.success(FocusLiveNotifier.canShow(appContext))
+                "openSettings" -> {
+                    FocusLiveNotifier.openSettings(appContext)
                     result.success(null)
                 }
                 else -> result.notImplemented()

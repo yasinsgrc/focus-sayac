@@ -28,6 +28,23 @@ class FocusLiveChannel {
 
   Future<void> cancelEndAlarm() => _invoke('cancelEndAlarm');
 
+  /// Sistem bu bildirimi gösterir mi: uygulama izni **ve** kanalın kendisi
+  /// (kullanıcı yalnızca "Odak sürüyor" kanalını kapatmış olabilir). Karşıda
+  /// kimse yoksa `true`: bilinmeyen bir durum için uyarı gösterilmemeli.
+  Future<bool> canShow() async {
+    if (defaultTargetPlatform != TargetPlatform.android) return true;
+    try {
+      return await _channel.invokeMethod<bool>('canShow') ?? true;
+    } on MissingPluginException {
+      return true;
+    } on PlatformException {
+      return true;
+    }
+  }
+
+  /// Sistemin bu uygulamaya ait bildirim ayarlarını açar.
+  Future<void> openSettings() => _invoke('openSettings');
+
   Future<void> _invoke(String method, [Object? arguments]) async {
     if (defaultTargetPlatform != TargetPlatform.android) return;
     try {

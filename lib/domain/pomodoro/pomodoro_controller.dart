@@ -175,16 +175,18 @@ class PomodoroController extends Notifier<PomodoroPhase> {
     await _persist();
     final int breakMinutes =
         isLongBreakFor(cyclePosition) ? settings.longBreakMinutes : settings.shortBreakMinutes;
+    // Kilit ekranı bildirimi **önce**: alarm kurulumu cihaza göre
+    // başarısız olabiliyor ve görünen bildirimi de götürmemeli (R16).
+    await _notifications.showOngoingFocus(
+      cyclePosition: cyclePosition,
+      endAtUtc: startedAt.add(Duration(seconds: plannedSec)),
+      focusMinutes: focusMinutes,
+      breakMinutes: breakMinutes,
+    );
     await _notifications.scheduleFocusSessionEnd(
       endAtUtc: startedAt.add(Duration(seconds: plannedSec)),
       // Bildirim metni bu seansın gerçek süresini söylemeli, ayardakini değil:
       // ilk seansta ikisi farklı (bkz. [kFirstSessionMinutes]).
-      focusMinutes: focusMinutes,
-      breakMinutes: breakMinutes,
-    );
-    await _notifications.showOngoingFocus(
-      cyclePosition: cyclePosition,
-      endAtUtc: startedAt.add(Duration(seconds: plannedSec)),
       focusMinutes: focusMinutes,
       breakMinutes: breakMinutes,
     );
@@ -256,6 +258,10 @@ class PomodoroController extends Notifier<PomodoroPhase> {
       await _haptic();
     }
   }
+
+  /// Bildirim izni seans **sürerken** verildiğinde kilit ekranındaki sayacı
+  /// hemen çizer; bir sonraki duraklat/devam'ı beklemez (R16).
+  Future<void> repostOngoing() => _repostOngoing(state);
 
   Future<void> _repostOngoing(PomodoroPhase phase) async {
     final AppSettingsTableData settings = await ref.read(appSettingsDaoProvider).getSettings();

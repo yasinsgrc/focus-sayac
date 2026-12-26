@@ -28,6 +28,58 @@ const String _kActivePillHeroTag = 'app-nav-active-pill';
 /// kadar boşluk bırakır, yoksa son öğe çubuğun altında kalıyor.
 const double kBottomNavReservedSpace = 96;
 
+/// Yüzen çubuğun ekranın altından yüksekliği, sistemin gezinme çubuğu yokken.
+const double kBottomNavMargin = 18;
+
+/// Sistemin gezinme çubuğu (üç düğme ya da hareket çizgisi) varken onun
+/// üstünde bırakılan boşluk.
+const double kBottomNavSystemGap = 10;
+
+/// Yüzen çubuğun dört ekrandaki tek yuvası: eriyen şerit + çubuk.
+///
+/// Android 15'ten beri uygulama sistemin gezinme çubuğunun **altına** da
+/// çiziyor. Çubuk sabit 18px'te dururken üç düğmeli gezinmede (48dp) yarısı
+/// düğmelerin altında kalıyordu (DECISIONS R16). Konum artık cihazın bildirdiği
+/// alt payın üstünden ölçülüyor; pay yoksa eski 18px aynen geçerli.
+///
+/// Gövdeler zaten `SafeArea` içinde olduğu için [kBottomNavReservedSpace]
+/// değişmiyor: çubuk da gövde de aynı payın üstüne çıkıyor.
+class BottomNavDock extends StatelessWidget {
+  const BottomNavDock({required this.active, super.key});
+
+  final AppNavTab active;
+
+  /// Çubuğun alt kenarının ekranın altına uzaklığı.
+  static double bottomOffset(BuildContext context) {
+    final double inset = MediaQuery.viewPaddingOf(context).bottom;
+    return inset + kBottomNavSystemGap > kBottomNavMargin ? inset + kBottomNavSystemGap : kBottomNavMargin;
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Positioned(
+      left: 0,
+      right: 0,
+      bottom: 0,
+      child: Stack(
+        alignment: Alignment.bottomCenter,
+        children: <Widget>[
+          const BottomNavScrim(),
+          Padding(
+            padding: EdgeInsets.fromLTRB(20, 0, 20, bottomOffset(context)),
+            // Yönlendirme kuralı `navigateToNavTab`de: ekranların hepsi aynı
+            // çubuğu gösterdiği için tek yer.
+            child: BottomNavBar(
+              active: active,
+              onSelect: (AppNavTab tab) => navigateToNavTab(context, tab, current: active),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
 /// Yüzen çubuğun arkasında içeriği zemine doğru eriten şerit. Kaydırılan
 /// gövde çubuğun altından aktığı için kartlar çubuğun hemen arkasında keskin
 /// görünmesin; zeminin kendi renginden saydamına geçiyor (siyah-saydama değil,
@@ -40,7 +92,7 @@ class BottomNavScrim extends StatelessWidget {
     final Color bg = Theme.of(context).extension<AppColors>()!.bg;
     return IgnorePointer(
       child: Container(
-        height: kBottomNavReservedSpace + 24,
+        height: kBottomNavReservedSpace + 24 + MediaQuery.viewPaddingOf(context).bottom,
         decoration: BoxDecoration(
           gradient: LinearGradient(
             begin: Alignment.topCenter,

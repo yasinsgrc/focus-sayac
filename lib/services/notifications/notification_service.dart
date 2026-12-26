@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -272,10 +273,41 @@ class NotificationService {
   Future<void> requestPermissions() async {
     final FlutterLocalNotificationsPlugin? plugin = _plugin;
     if (plugin == null) return;
+    _askedThisRun = true;
     final AndroidFlutterLocalNotificationsPlugin? android = plugin
         .resolvePlatformSpecificImplementation<AndroidFlutterLocalNotificationsPlugin>();
     await android?.requestNotificationsPermission();
     await android?.requestExactAlarmsPermission();
+  }
+
+  /// Sistem diyaloğu bu çalışmada soruldu mu. Kalıcı değil: Android yedeği
+  /// geri yüklediğinde kayıtlar geliyor ama **izin gelmiyor**, kalıcı bir
+  /// "soruldu" işareti o kullanıcıya bir daha hiç sormazdı. Israrı sistemin
+  /// kendisi kesiyor (iki retten sonra diyalog açılmıyor).
+  bool _askedThisRun = false;
+  bool get askedThisRun => _askedThisRun;
+
+  /// Sistem odak bildirimini gösterir mi (izin + kanal, DECISIONS R16).
+  Future<bool> systemAllowsNotifications() async => _plugin == null || await _live.canShow();
+
+  /// Yalnızca bildirim iznini ister, sonucu döndürür. Onboarding'de "Şimdi
+  /// değil" diyen ya da izni hiç sorulmamış kullanıcı için, seans anında.
+  Future<bool> askNotificationPermission() async {
+    final FlutterLocalNotificationsPlugin? plugin = _plugin;
+    if (plugin == null) return true;
+    _askedThisRun = true;
+    try {
+      await plugin
+          .resolvePlatformSpecificImplementation<AndroidFlutterLocalNotificationsPlugin>()
+          ?.requestNotificationsPermission();
+    } on PlatformException {
+      // Zaten açık bir istek var; sonuç aşağıda okunuyor.
+    }
+    return systemAllowsNotifications();
+  }
+
+  Future<void> openSystemSettings() async {
+    if (_plugin != null) await _live.openSettings();
   }
 
   tz.Location get _location => _istanbul ?? (_istanbul = tz.getLocation('Europe/Istanbul'));
@@ -324,16 +356,23 @@ class NotificationService {
         payload: payload,
       );
     } on PlatformException catch (error) {
-      if (error.code != 'exact_alarms_not_permitted') rethrow;
-      await plugin.zonedSchedule(
-        id: id,
-        title: title,
-        body: body,
-        scheduledDate: scheduledDate,
-        notificationDetails: notificationDetails,
-        androidScheduleMode: AndroidScheduleMode.inexactAllowWhileIdle,
-        payload: payload,
-      );
+      // Kod ayrımı yok (R16): bazı üreticiler alarm sınırını ya da iznini
+      // başka bir hatayla bildiriyor ve hata çağırana sızınca odak ekranı
+      // hiç açılmıyordu. İkinci deneme de olmazsa seans bildirimsiz sürüyor.
+      debugPrint('Kesin alarm kurulamadı (${error.code}), kesin olmayan deneniyor.');
+      try {
+        await plugin.zonedSchedule(
+          id: id,
+          title: title,
+          body: body,
+          scheduledDate: scheduledDate,
+          notificationDetails: notificationDetails,
+          androidScheduleMode: AndroidScheduleMode.inexactAllowWhileIdle,
+          payload: payload,
+        );
+      } on PlatformException catch (second) {
+        debugPrint('Bildirim zamanlanamadı: ${second.code}');
+      }
     }
   }
 

@@ -170,18 +170,7 @@ class _CountdownScreenState extends ConsumerState<CountdownScreen> with SingleTi
               ),
             ),
           ),
-          const Positioned(left: 0, right: 0, bottom: 0, child: BottomNavScrim()),
-          Positioned(
-            left: 20,
-            right: 20,
-            bottom: 18,
-            // Yönlendirme kuralı `navigateToNavTab`de: beş ekran da aynı
-            // çubuğu gösterdiği için beş kopya `switch` yerine tek yer.
-            child: BottomNavBar(
-              active: AppNavTab.countdown,
-              onSelect: (AppNavTab tab) => navigateToNavTab(context, tab, current: AppNavTab.countdown),
-            ),
-          ),
+          const BottomNavDock(active: AppNavTab.countdown),
         ],
       ),
     );

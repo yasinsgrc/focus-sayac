@@ -34,12 +34,39 @@ class _FixedPomodoroController extends PomodoroController {
   Future<void> tick() async {}
 }
 
+/// Bildirim izni olmayan bir telefon (DECISIONS R16).
+class _BlockedNotifications extends NotificationService {
+  _BlockedNotifications() : super.disabled();
+
+  int asks = 0;
+  int settingsOpened = 0;
+
+  @override
+  bool get askedThisRun => asks > 0;
+
+  @override
+  Future<bool> systemAllowsNotifications() async => false;
+
+  @override
+  Future<bool> askNotificationPermission() async {
+    asks++;
+    return false;
+  }
+
+  @override
+  Future<void> openSystemSettings() async => settingsOpened++;
+}
+
 const String _wakelockChannel = 'dev.flutter.pigeon.wakelock_plus_platform_interface.WakelockPlusApi.toggle';
 
 void main() {
   late int wakelockToggles;
 
-  Future<AppDatabase> pumpFocus(WidgetTester tester, {required bool keepScreenOn}) async {
+  Future<AppDatabase> pumpFocus(
+    WidgetTester tester, {
+    required bool keepScreenOn,
+    NotificationService? notifications,
+  }) async {
     tester.view.physicalSize = const Size(390, 844);
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.resetPhysicalSize);
@@ -76,7 +103,7 @@ void main() {
           appDatabaseProvider.overrideWithValue(database),
           sharedPreferencesProvider.overrideWithValue(prefs),
           adServiceProvider.overrideWithValue(AdService.disabled()),
-          notificationServiceProvider.overrideWithValue(NotificationService.disabled()),
+          notificationServiceProvider.overrideWithValue(notifications ?? NotificationService.disabled()),
           onboardingCompletedAtLaunchProvider.overrideWithValue(true),
           pomodoroControllerProvider.overrideWith(_FixedPomodoroController.new),
         ],
@@ -104,6 +131,29 @@ void main() {
 
     await disposeTree(tester);
     expect(wakelockToggles, 0, reason: 'hiç alınmayan kilit bırakılmıyor');
+  });
+
+  testWidgets('telefon bildirime izin vermiyorsa uyarı kalıyor ve dokununca izin istiyor', (WidgetTester tester) async {
+    final _BlockedNotifications service = _BlockedNotifications();
+    await pumpFocus(tester, keepScreenOn: false, notifications: service);
+    // İzin denetimi ayarı veritabanından okuyor.
+    await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 200)));
+    await tester.pump();
+
+    final Finder warning = find.text('Sayaç kilit ekranında görünmüyor · Bildirimleri aç');
+    expect(warning, findsOneWidget);
+    expect(service.asks, 1, reason: 'seans anında bir kez soruluyor');
+    await tester.pump(const Duration(seconds: 8));
+    await tester.pump(const Duration(seconds: 1));
+    final AnimatedOpacity opacity =
+        tester.widget(find.ancestor(of: warning, matching: find.byType(AnimatedOpacity)).first);
+    expect(opacity.opacity, 1, reason: 'eksik bir izin ipucu gibi sönmemeli');
+
+    await tester.tap(warning);
+    await tester.pump();
+    expect(service.settingsOpened, 1);
+
+    await disposeTree(tester);
   });
 
   testWidgets('tercih açıkken ekran açık tutuluyor ve çıkışta bırakılıyor', (WidgetTester tester) async {

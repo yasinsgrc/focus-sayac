@@ -9,8 +9,8 @@ hangi Console alanına gireceğini, imzalamayı, yayın komutlarını ve yayınd
 
 ## 1. Sürüm numarası
 
-`pubspec.yaml` → `version: 1.0.0+2`. `versionName` = `1.0.0`,
-`versionCode` = `2` (Gradle bunları `flutter.versionName/versionCode`
+`pubspec.yaml` → `version: 1.0.0+3`. `versionName` = `1.0.0`,
+`versionCode` = `3` (Gradle bunları `flutter.versionName/versionCode`
 üzerinden okur, `android/app/build.gradle.kts`). Her Play yüklemesinde
 `versionCode` artmalı — aynı numara ikinci kez kabul edilmez.
 

@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:drift/drift.dart' show Value;
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -10,6 +12,7 @@ import '../../core/widgets/app_toast.dart';
 import '../../core/widgets/bottom_nav_bar.dart';
 import '../../core/widgets/rise_in.dart';
 import '../../domain/exams/exam_providers.dart';
+import '../../domain/notifications/notification_access.dart';
 import '../../domain/review/app_review_service.dart';
 import '../../domain/settings/app_data_reset_service.dart';
 import '../../domain/settings/settings_providers.dart';
@@ -45,7 +48,43 @@ class SettingsScreen extends ConsumerStatefulWidget {
   ConsumerState<SettingsScreen> createState() => _SettingsScreenState();
 }
 
-class _SettingsScreenState extends ConsumerState<SettingsScreen> {
+class _SettingsScreenState extends ConsumerState<SettingsScreen> with WidgetsBindingObserver {
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addObserver(this);
+    WidgetsBinding.instance.addPostFrameCallback((_) => _refreshNotificationAccess());
+  }
+
+  @override
+  void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    super.dispose();
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    // Telefonun bildirim ayarlarından dönülmüş olabilir.
+    if (state == AppLifecycleState.resumed) _refreshNotificationAccess();
+  }
+
+  void _refreshNotificationAccess() {
+    if (mounted) unawaited(ref.read(notificationAccessProvider.notifier).refresh());
+  }
+
+  /// Anahtar iki koşulun birden göstergesi: uygulamanın tercihi ve telefonun
+  /// izni (R16). Telefon kapalı tutuyorsa dokunuş tercihi kapatmıyor, izni
+  /// açtırıyor.
+  Future<void> _toggleNotifications(AppSettingsTableData settings) async {
+    final bool allowed = ref.read(notificationAccessProvider);
+    if (settings.notificationsEnabled && allowed) {
+      await _write(const AppSettingsTableCompanion(notificationsEnabled: Value<bool>(false)));
+      return;
+    }
+    await _write(const AppSettingsTableCompanion(notificationsEnabled: Value<bool>(true)));
+    if (!allowed && mounted) await ref.read(notificationAccessProvider.notifier).enable();
+  }
+
   // Sürükleme sırasındaki anlık değerler. `appSettingsProvider` akışı her
   // yazımdan sonra yeniden yayınlıyor ama sürüklerken her karede DB'ye yazmak
   // gereksiz; parmak kalkınca (`onChangeEnd`) bir kez yazılıyor ve o ana kadar
@@ -86,16 +125,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
               ),
             ),
           ),
-          const Positioned(left: 0, right: 0, bottom: 0, child: BottomNavScrim()),
-          Positioned(
-            left: 20,
-            right: 20,
-            bottom: 18,
-            child: BottomNavBar(
-              active: AppNavTab.settings,
-              onSelect: (AppNavTab tab) => navigateToNavTab(context, tab, current: AppNavTab.settings),
-            ),
-          ),
+          const BottomNavDock(active: AppNavTab.settings),
         ],
       ),
     );
@@ -218,10 +248,8 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                       label: l10n.settingsNotifications,
                       value: '',
                       valueColor: colors.neutral500,
-                      toggleValue: settings.notificationsEnabled,
-                      onTap: () => _write(
-                        AppSettingsTableCompanion(notificationsEnabled: Value<bool>(!settings.notificationsEnabled)),
-                      ),
+                      toggleValue: settings.notificationsEnabled && ref.watch(notificationAccessProvider),
+                      onTap: () => unawaited(_toggleNotifications(settings)),
                     ),
                     _SettingsRow(
                       icon: AppIconsDuotone.speakerHigh,

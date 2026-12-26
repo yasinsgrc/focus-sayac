@@ -66,16 +66,7 @@ class StatsScreen extends StatelessWidget {
               ],
             ),
           ),
-          const Positioned(left: 0, right: 0, bottom: 0, child: BottomNavScrim()),
-          Positioned(
-            left: 20,
-            right: 20,
-            bottom: 18,
-            child: BottomNavBar(
-              active: AppNavTab.stats,
-              onSelect: (AppNavTab tab) => navigateToNavTab(context, tab, current: AppNavTab.stats),
-            ),
-          ),
+          const BottomNavDock(active: AppNavTab.stats),
         ],
       ),
     );

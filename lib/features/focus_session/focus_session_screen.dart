@@ -17,6 +17,7 @@ import '../../domain/badges/badge_definition.dart';
 import '../../domain/celebration/session_celebration.dart';
 import '../../domain/flame/flame_providers.dart';
 import '../../domain/flame/flame_tier.dart';
+import '../../domain/notifications/notification_access.dart';
 import '../../domain/pomodoro/break_tips.dart';
 import '../../domain/pomodoro/pomodoro_controller.dart';
 import '../../domain/pomodoro/pomodoro_math.dart';
@@ -30,6 +31,7 @@ import '../../domain/time/duration_formatter.dart';
 import '../../l10n/gen/app_localizations.dart';
 import '../../services/ads/ad_service.dart';
 import '../../services/storage/app_database.dart';
+import '../../services/storage/storage_providers.dart';
 import '../badges/badges_screen.dart';
 import 'widgets/flame_tier_celebration_dialog.dart';
 import 'widgets/focus_flourishes.dart';
@@ -168,6 +170,20 @@ class _FocusSessionScreenState extends ConsumerState<FocusSessionScreen> with Wi
     // durumu eşitliyor.
     _syncWakelock(ref.read(appSettingsProvider).value?.keepScreenOn ?? false);
     _startTicker();
+    // `build` sürerken sağlayıcı değiştirmek yasak; ilk kareden sonra.
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) unawaited(_checkNotificationAccess());
+    });
+  }
+
+  /// Odak sürerken kilit ekranındaki sayacın görünebileceğini denetler; izin
+  /// hiç verilmemişse tam da işe yarayacağı bu anda bir kez soruyor (R16).
+  /// Kullanıcı bildirimleri uygulamadan kapattıysa sorulmuyor.
+  Future<void> _checkNotificationAccess() async {
+    if (ref.read(pomodoroControllerProvider) is! PomodoroFocusRunning) return;
+    final AppSettingsTableData settings = await ref.read(appSettingsDaoProvider).getSettings();
+    if (!mounted || !settings.notificationsEnabled) return;
+    await ref.read(notificationAccessProvider.notifier).refresh(ask: true);
   }
 
   bool _wakelockHeld = false;
@@ -216,6 +232,8 @@ class _FocusSessionScreenState extends ConsumerState<FocusSessionScreen> with Wi
             if (mounted) _startTicker();
           }),
         );
+        // Telefon ayarlarından dönülmüş olabilir.
+        unawaited(ref.read(notificationAccessProvider.notifier).refresh());
       case AppLifecycleState.inactive:
       case AppLifecycleState.hidden:
       case AppLifecycleState.paused:
@@ -418,7 +436,10 @@ class _FocusBody extends ConsumerWidget {
     final bool keepScreenOn = settings?.keepScreenOn ?? false;
     // Bildirim kapalıyken kilit ekranında sayaç da yok: "ekranı kapatabilirsin"
     // demek yanlış olurdu, yalnızca uyarının olmadığı söyleniyor.
-    final String hintLine = switch ((running, notificationsEnabled, keepScreenOn)) {
+    // Telefon izin vermiyorsa bu bir ipucu değil eksik: sönmüyor ve dokununca
+    // izni açıyor (R16).
+    final bool blocked = notificationsEnabled && !completing && !ref.watch(notificationAccessProvider);
+    final String hintLine = blocked ? l10n.focusHintNotificationsBlocked : switch ((running, notificationsEnabled, keepScreenOn)) {
       (false, _, _) => l10n.focusHintPaused,
       (true, true, false) => l10n.focusHintRunningLockScreen,
       (true, true, true) => l10n.focusHintRunning,
@@ -634,7 +655,11 @@ class _FocusBody extends ConsumerWidget {
               ),
             ),
             const SizedBox(height: 22),
-            _FocusHintLine(text: hintLine, iconColor: hintIconColor),
+            _FocusHintLine(
+              text: hintLine,
+              iconColor: blocked ? colors.rose : hintIconColor,
+              onTap: blocked ? () => unawaited(ref.read(notificationAccessProvider.notifier).enable()) : null,
+            ),
           ],
         ),
     );
@@ -795,9 +820,12 @@ class _CompletionWavePainter extends CustomPainter {
 /// yüksekliği koruması, üstündeki oynat/duraklat düğmesinin ekranda yer
 /// değiştirmemesini garanti ediyor.
 class _FocusHintLine extends StatefulWidget {
-  const _FocusHintLine({required this.text, required this.iconColor});
+  const _FocusHintLine({required this.text, required this.iconColor, this.onTap});
 
   final String text;
+
+  /// Doluysa satır bir eylem: sönmüyor.
+  final VoidCallback? onTap;
   final Color iconColor;
 
   @override
@@ -826,6 +854,7 @@ class _FocusHintLineState extends State<_FocusHintLine> {
   void _restartHideTimer() {
     _hideTimer?.cancel();
     _visible = true;
+    if (widget.onTap != null) return;
     _hideTimer = Timer(_visibleFor, () {
       if (mounted) setState(() => _visible = false);
     });
@@ -845,22 +874,26 @@ class _FocusHintLineState extends State<_FocusHintLine> {
       opacity: _visible ? 1 : 0,
       duration: _fadeDuration,
       curve: Curves.easeOut,
-      child: Container(
-        width: double.infinity,
-        padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 16),
-        decoration: BoxDecoration(
-          color: colors.surfaceCardSoft,
-          borderRadius: BorderRadius.circular(20),
-          border: Border.fromBorderSide(BorderSide(color: colors.hairline)),
-        ),
-        child: Row(
-          children: <Widget>[
-            Icon(AppIconsDuotone.deviceMobileSlash, size: 21, color: widget.iconColor),
-            const SizedBox(width: 12),
-            Expanded(
-                child: Text(widget.text,
-                    style: AppTypography.body(fontSize: AppTextSize.md, color: colors.neutral400))),
-          ],
+      child: GestureDetector(
+        behavior: HitTestBehavior.opaque,
+        onTap: widget.onTap,
+        child: Container(
+          width: double.infinity,
+          padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 16),
+          decoration: BoxDecoration(
+            color: colors.surfaceCardSoft,
+            borderRadius: BorderRadius.circular(20),
+            border: Border.fromBorderSide(BorderSide(color: colors.hairline)),
+          ),
+          child: Row(
+            children: <Widget>[
+              Icon(AppIconsDuotone.deviceMobileSlash, size: 21, color: widget.iconColor),
+              const SizedBox(width: 12),
+              Expanded(
+                  child: Text(widget.text,
+                      style: AppTypography.body(fontSize: AppTextSize.md, color: colors.neutral400))),
+            ],
+          ),
         ),
       ),
     );

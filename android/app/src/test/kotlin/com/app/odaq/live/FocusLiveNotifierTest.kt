@@ -1,6 +1,9 @@
 package com.app.odaq.live
 
+import android.app.Application
 import android.app.Notification
+import android.app.NotificationChannel
+import android.app.NotificationManager
 import android.content.Context
 import androidx.core.app.NotificationCompat
 import androidx.test.core.app.ApplicationProvider
@@ -10,6 +13,7 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
+import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
 
 /**
@@ -57,6 +61,39 @@ class FocusLiveNotifierTest {
         // (R13); baslik ve dugmeler sistemin.
         assertTrue(n.contentView != null && n.bigContentView != null)
         assertEquals(com.app.odaq.R.layout.notification_focus_big, n.bigContentView.layoutId)
+    }
+
+    /** R16: eski surumlerden (24) yeniye hepsinde bildirim gercekten gosteriliyor. */
+    @Test
+    @Config(sdk = [24, 26, 28, 29, 30, 31, 33, 34, 35])
+    fun `odak bildirimi her Android surumunde gosteriliyor`() {
+        shadowOf(context as Application).grantPermissions(android.Manifest.permission.POST_NOTIFICATIONS)
+        FocusLiveNotifier.post(context, phase(FocusPhaseMath.TYPE_RUNNING), now)
+        val manager = context.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
+        val shown = manager.activeNotifications.single { it.id == FocusLiveNotifier.NOTIFICATION_ID }.notification
+        assertEquals(Notification.VISIBILITY_PUBLIC, shown.visibility)
+        assertEquals(2, shown.actions.size)
+    }
+
+    @Test
+    fun `izin ya da kanal kapaliyken canShow yanlis`() {
+        val manager = context.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
+        shadowOf(manager).setNotificationsEnabled(false)
+        assertFalse(FocusLiveNotifier.canShow(context))
+        shadowOf(manager).setNotificationsEnabled(true)
+        assertTrue(FocusLiveNotifier.canShow(context))
+        manager.createNotificationChannel(
+            NotificationChannel(FocusLiveNotifier.CHANNEL_ID, "x", NotificationManager.IMPORTANCE_NONE),
+        )
+        assertFalse(FocusLiveNotifier.canShow(context))
+    }
+
+    @Test
+    fun `sade hal ozel gorunumsuz ama ayni bilgiyi tasiyor`() {
+        val n = FocusLiveNotifier.buildPlain(context, phase(FocusPhaseMath.TYPE_RUNNING), now)
+        assertTrue(n.contentView == null && n.bigContentView == null)
+        assertTrue(n.extras.getBoolean(NotificationCompat.EXTRA_SHOW_CHRONOMETER))
+        assertEquals(2, n.actions.size)
     }
 
     @Test

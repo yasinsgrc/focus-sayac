@@ -1674,6 +1674,15 @@ Karar: DECISIONS R15. Sürüm 1.0.0+2.
 - 26 Aralık: 1.0.0 (2) kapalı testte yayında. En az 12 kişi katılım bağlantısından
   (`https://play.google.com/apps/testing/com.app.odaq`) kaydolup 14 gün kalmalı.
 
+## 52. Alt çubuk ve bildirim izni ✅ bitti
+
+Karar: DECISIONS R16. Sürüm 1.0.0+3.
+
+- `BottomNavDock`: çubuk sistem gezinme alanının üstünde, dört ekranda ortak.
+- Bildirim izni seans anında isteniyor; kapalıysa odak ekranı ve Ayarlar söylüyor.
+- Emülatörde Android 7, 10, 13, 15 ve 16; üç düğme ve hareketle gezinme.
+- Açık kalan: gerçek Samsung cihazda doğrulama.
+
 ## Yayın öncesi son kontrol (SPEC §10 DoD)
 
 - [x] `flutter analyze` 0 hata / 0 uyarı

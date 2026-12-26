@@ -4406,3 +4406,27 @@ da sınavları ve ayarları silmiyor. `focussayac.app` hiç alınmamıştı; adr
 
 **Veri güvenliği listesi genişledi.** Eski not yalnızca konum ve reklam kimliğini
 sayıyordu; reklam SDK'sı etkileşim ve tanılama verisi de topluyor.
+
+## R16 — Sistem çubuğu, bildirim izni ve kapalı testin ilk geri bildirimi (26 Aralık 2026)
+
+**Alt çubuk sistem düğmelerinin altında kalıyordu.** Android 15'ten beri uygulama
+gezinme çubuğunun altına da çiziyor; çubuk ise ekrana sabit 18px'ti. Test
+emülatörü hareketle gezindiği için görülmedi, üç düğmeli Samsung'da çubuğun
+yarısı kayboluyordu. Dört ekran artık `BottomNavDock` kullanıyor: konum
+`viewPadding.bottom + 10`, pay yoksa eski 18px. Gövdeler zaten `SafeArea`da.
+
+**Bildirim izni yalnızca Ekran 01'de isteniyordu.** Orada verilmediyse (ya da
+Android yedeği ayarları geri yükleyip izni yüklemediyse) seans kilit ekranında
+hiç görünmüyor, uygulama da bunu söylemiyordu. Şimdi izin seans başlarken, işe
+yarayacağı anda bir kez soruluyor. Hâlâ yoksa odak ekranındaki satır sönmüyor ve
+dokununca telefonun ayarını açıyor; izin gelince bildirim hemen çiziliyor.
+Ekran 07'nin anahtarı da telefonun iznini gösteriyor. "Soruldu" bilgisi kalıcı
+değil: ısrarı Android iki retten sonra kendisi kesiyor.
+
+**Bildirim çizimi hataya dayanıklı.** Özel görünüm reddedilirse sistemin sade
+şablonuna düşülüyor; alarm kurulamazsa seans yine başlıyor. İkisi de önceden
+sessizce kayboluyordu.
+
+**Reklam kuralı değişmedi:** yalnızca odak ve mola sonuna kadar beklenirse, günde
+en çok iki. "Odağa dön" ile erken bitirilen molada reklam yok; mola telefon
+kilitliyken bittiyse yükleme payı da kalmıyor.

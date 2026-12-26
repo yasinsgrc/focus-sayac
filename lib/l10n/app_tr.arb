@@ -171,6 +171,7 @@
   "focusPaused": "DURAKLATILDI",
   "focusHintRunning": "Ekran açık kalır · bitişte bildirim kurulu",
   "focusHintRunningNoNotification": "Bildirimler kapalı · bitişte uyarı yok",
+  "focusHintNotificationsBlocked": "Sayaç kilit ekranında görünmüyor · Bildirimleri aç",
   "focusHintRunningLockScreen": "Ekranı kilitleyebilirsin · sayaç kilit ekranında",
   "focusHintPaused": "Meşale soldu — devam etmek için oynat",
   "focusAdHidden": "reklam gizli",
