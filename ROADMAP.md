@@ -1671,8 +1671,8 @@ Karar: DECISIONS R15. Sürüm 1.0.0+2.
 - Gizlilik sayfası yayında: `https://yasinsgrc.github.io/odaq/gizlilik.html`.
 - Console beyanları, içerik derecelendirmesi (3+) ve mağaza girişi kaydedildi;
   mağaza görselleri yapay zeka etiketli. Ülke Türkiye, "test" listesi (25 kişi).
-- 26 Aralık: 1.0.0 (2) kapalı test için Google incelemesine gönderildi. Onaydan
-  sonra en az 12 kişi katılım bağlantısından kaydolup 14 gün kalmalı.
+- 26 Aralık: 1.0.0 (2) kapalı testte yayında. En az 12 kişi katılım bağlantısından
+  (`https://play.google.com/apps/testing/com.app.odaq`) kaydolup 14 gün kalmalı.
 
 ## Yayın öncesi son kontrol (SPEC §10 DoD)
 
