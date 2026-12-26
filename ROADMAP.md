@@ -1661,6 +1661,14 @@ Karar: DECISIONS R14.
 - Uygulamadan çıkarken widget'lar bir kez daha çiziliyor.
 - Meşale widget'ı da seans bitiminde hemen tazeleniyor.
 
+## 51. Kapalı test hazırlığı 🔄 sürüyor
+
+Karar: DECISIONS R15. Sürüm 1.0.0+2.
+
+- Yedi yeni ekran görüntüsü + tanıtım görseli, gerçek telefondan.
+- Mağaza metinleri Odaq adıyla: `docs/play/STORE_LISTING.md`.
+- Gizlilik sayfası ve uygulama içi özet gerçek davranışa göre düzeltildi.
+
 ## Yayın öncesi son kontrol (SPEC §10 DoD)
 
 - [x] `flutter analyze` 0 hata / 0 uyarı

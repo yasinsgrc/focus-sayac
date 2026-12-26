@@ -478,8 +478,8 @@ void main() {
           (Widget w) => w is Text && (w.data?.contains('AdMob') ?? false),
         ))
         .data!;
-    expect(body, contains('kişiselleştirilmemiş'));
-    expect(body, contains('focussayac.app/gizlilik'));
+    expect(body, contains('yaş kısıtlı'));
+    expect(body, contains('yasinsgrc.github.io/odaq/gizlilik.html'));
     // Reklamlar geldiğinden beri yanlış olan iddia geri gelmesin.
     expect(body, isNot(contains('kişisel veri toplamaz')));
     // Uzun metin `_InfoDialog`u taşırmıyor (kaydırılabilir gövde).

@@ -1,7 +1,7 @@
-# Play yayın paketi — FocusSayaç
+# Play yayın paketi — Odaq
 
 SPEC.md Faz 15 / ROADMAP madde 9. Mağaza **metinleri** burada tekrarlanmaz:
-tek kaynak `design/FocusSayac ASO Paketi.dc.html`. Bu belge, o metinlerin
+tek kaynak `docs/play/STORE_LISTING.md`. Bu belge, o metinlerin
 hangi Console alanına gireceğini, imzalamayı, yayın komutlarını ve yayından
 önce elle yapılması gereken işleri tutar.
 
@@ -9,8 +9,8 @@ hangi Console alanına gireceğini, imzalamayı, yayın komutlarını ve yayınd
 
 ## 1. Sürüm numarası
 
-`pubspec.yaml` → `version: 1.0.0+1`. `versionName` = `1.0.0`,
-`versionCode` = `1` (Gradle bunları `flutter.versionName/versionCode`
+`pubspec.yaml` → `version: 1.0.0+2`. `versionName` = `1.0.0`,
+`versionCode` = `2` (Gradle bunları `flutter.versionName/versionCode`
 üzerinden okur, `android/app/build.gradle.kts`). Her Play yüklemesinde
 `versionCode` artmalı — aynı numara ikinci kez kabul edilmez.
 
@@ -42,94 +42,49 @@ keytool -printcert -jarfile build/app/outputs/bundle/release/app-release.aab
 
 ## 3. Yayın derlemesi
 
-Gerçek AdMob birimleri koda gömülü değil, `--dart-define` ile geliyor
-(`lib/services/ads/ad_unit_ids.dart`). **Bu tanımlar verilmezse Google'ın
-resmî test reklamları yayımlanır** — gelir sıfır olur.
-
 ```bash
-flutter build appbundle --release \
-  --dart-define=ADMOB_BANNER_ANDROID=ca-app-pub-XXXXXXXXXXXXXXXX/XXXXXXXXXX \
-  --dart-define=ADMOB_INTERSTITIAL_ANDROID=ca-app-pub-XXXXXXXXXXXXXXXX/XXXXXXXXXX
+flutter build appbundle --release
 ```
 
-Bilinen `--dart-define` anahtarları:
+Android release derlemesi gerçek geçiş reklamı birimini kendisi seçer
+(`lib/services/ads/ad_unit_ids.dart`); App ID manifest'te. Elle dağıtılan test
+APK'sı bunun yerine test birimiyle derlenir (kendi reklamına tıklamamak için):
 
-| Anahtar | Varsayılan | Kaynak |
-| --- | --- | --- |
-| `ADMOB_BANNER_ANDROID` / `ADMOB_BANNER_IOS` | Google test birimi | `lib/services/ads/ad_unit_ids.dart` |
-| `ADMOB_INTERSTITIAL_ANDROID` / `ADMOB_INTERSTITIAL_IOS` | Android release: Odaq birimi; diğerleri: Google test birimi | aynı dosya |
-| `EXAM_DATES_REMOTE_URL` | boş (ağa hiç çıkmaz) | `lib/services/storage/exam_source_service.dart` |
+```bash
+flutter build apk --release --dart-define=ADMOB_INTERSTITIAL_ANDROID=ca-app-pub-3940256099942544/8691691433
+```
 
-AdMob **App ID**'si `--dart-define` ile verilemez, manifest'te olmak zorunda:
-`android/app/src/main/AndroidManifest.xml` içindeki
-`com.google.android.gms.ads.APPLICATION_ID` satırı gerçek hesap açılınca elle
-değiştirilir (şu an Google'ın test App ID'si).
+## 4. Console alanları
 
-## 4. Console alanları → ASO paketi eşlemesi
-
-Metinlerin tamamı `design/FocusSayac ASO Paketi.dc.html`de; seçilen
-seçenekler:
-
-| Play Console alanı | Kaynak | Seçim |
-| --- | --- | --- |
-| Uygulama adı (≤30) | ASO §1 | **FocusSayaç: YKS Geri Sayım** (26/30) |
-| Kısa açıklama (≤80) | ASO §2 | **birinci seçenek** (62/80) |
-| Tam açıklama | ASO §3 | tamamı, sondaki ÖSYM/MEB feragati dâhil |
-| Sürüm notu | ASO §7 | "İlk yayın (1.0.0)" metni |
-| Gizlilik politikası URL'si | `docs/privacy-policy.md` | `focussayac.app/gizlilik` |
-
-Cihaz launcher'ında görünen ad manifest'teki `android:label` — mağaza adından
-ayrı ve **FocusSayaç** olarak sabit (uzun ASO adı simgenin altına sığmaz).
+Ad, kısa ve tam açıklama, sürüm notu: `docs/play/STORE_LISTING.md`.
+Gizlilik politikası: `https://yasinsgrc.github.io/odaq/gizlilik.html`
+(kaynak `docs/play/gizlilik/gizlilik.html`). Kategori: Eğitim.
 
 ## 5. Görseller
 
-Hepsi depoda; Console'a elle yüklenecek.
-
 | Öğe | Ölçü | Dosya |
 | --- | --- | --- |
-| Uygulama simgesi | 512×512 PNG, alfasız | `assets/logo/export/play_store_512.png` |
-| Feature graphic | 1024×500 PNG | `docs/play/store/feature_graphic_1024x500.png` |
-| Telefon ekran görüntüsü ×5 | 1080×1920 (9:16) PNG | `docs/play/store/0{1..5}_*.png` |
+| Uygulama simgesi | 512×512 | `docs/play/assets/icon_512.png` |
+| Tanıtım görseli | 1024×500 | `docs/play/store/feature_graphic_1024x500.png` |
+| Telefon ekran görüntüleri | 1080×1920 | `docs/play/store/0{1..7}_*.png`, dosya sırasıyla |
 
-Ekran görüntülerinin sırası ASO §5'in beş altyazısıyla birebir: `01` geri
-sayım, `02` odak seansı, `03` rozetler, `04` istatistik, `05` başarı kartı.
-Altyazılar Console'a ASO §5'ten girilir; görsellerin kendi üstünde metin yok.
+Ham görüntüler gerçek telefondan, `docs/play/assets/ham/` (durum çubuğu ve
+operatör adı silinmiş). Yeniden üretme: `python tool/generate_store_mockups.py`.
+`07_istatistik` tek günlük veriyle çekildi; geçmiş dolunca yenilenmeli.
 
-Yeniden üretme:
+## 6. Veri güvenliği formu
 
-```bash
-python tool/generate_app_icon.py          # 512×512 dâhil tüm simge yüzeyleri
-python tool/generate_feature_graphic.py   # 02_odak.png'yi girdi alır
-```
+Google Mobile Ads SDK'nın kendi beyanına göre
+(<https://developers.google.com/admob/android/play-data-disclosure>).
+Hepsi toplanıyor **ve** paylaşılıyor; amaç: reklamcılık, analiz, sahtekârlığı önleme.
 
-Ekran görüntüleri emülatörde (`focussayac_verify`, Android 16, release APK)
-çekildi; koşullar ve tohumlanan durum ROADMAP madde 38'de. Play'in kabul
-ettiği en büyük en-boy oranı 2:1 olduğu için cihazın kendi 1080×2400'ü (9:20)
-kullanılamıyor, çekim öncesi `wm size 1080x1920` ile tam 9:16'ya zorlanıyor.
-Durum çubuğu SystemUI'nin demo kipinde (`9:41`, dolu pil, bildirimsiz) —
-uygulamanın çizdiği bir şey değil.
+- Yaklaşık konum (IP adresinden)
+- Uygulama etkileşimleri
+- Tanılama bilgileri (performans, kilitlenme)
+- Cihaz veya diğer kimlikler (reklam kimliği)
 
-512'lik simge cihazdaki launcher simgesiyle aynı görsel olmak zorunda. Zemin
-bir kez temaya bağlı bir tokene bağlanmıştı ve açık moddaki cihazlarda simge
-krem zeminle çiziliyordu (madde 38); artık düz `#0B0C14` ve
-`test/android/launcher_icon_background_test.dart` sapmayı yakalıyor. Simge
-katmanlarına dokunulursa 512'yi yeniden üretmek gerekiyor.
-
-## 6. Veri güvenliği formu (Data safety)
-
-`docs/privacy-policy.md` ile birebir tutarlı doldurulacak:
-
-- **Toplanan veri:** yalnızca reklam kaynaklı — *Cihaz veya diğer kimlikler*
-  (reklam kimliği) ve *Yaklaşık konum* (IP tabanlı), amaç **Reklamcılık**.
-  Veri **paylaşılıyor** (Google AdMob ile).
-- **Toplanmayan:** ad/e-posta, kişiler, dosyalar, mesajlar, sağlık, tam
-  konum. Sınavlar/seanslar/rozetler cihazda kalıyor → "toplanan veri" değil.
-- **Aktarımda şifreleme:** evet. **Silme talebi:** uygulama içinden
-  (Ayarlar → Verileri sıfırla).
-- **Reklam kimliği kullanılıyor** → Console'un ilgili beyanı ve manifest'teki
-  `com.google.android.gms.permission.AD_ID` izni tutarlı.
-- İçerik derecelendirme anketinde uygulamada **reklam gösterildiği**
-  işaretlenmeli.
+Aktarımda şifreli: evet. Hesap yok. Sınavlar, seanslar ve rozetler cihazda
+kaldığı için "toplanan veri" değil.
 
 ## 7. Yayın öncesi kontrol listesi
 
@@ -139,21 +94,10 @@ katmanlarına dokunulursa 512'yi yeniden üretmek gerekiyor.
 - [ ] `key.properties` dolu, çıktı debug anahtarıyla imzalanmamış (§2)
 - [ ] Gerçek AdMob birim kimlikleri `--dart-define` ile verildi (§3)
 - [ ] Manifest'teki AdMob `APPLICATION_ID` gerçek hesabınki
-- [ ] `focussayac.app/gizlilik` yayında ve `docs/privacy-policy.md` ile aynı
+- [ ] Gizlilik sayfası yayında ve `docs/play/gizlilik/gizlilik.html` ile aynı
 - [ ] Veri güvenliği formu §6'ya göre dolduruldu
 - [ ] Simge + feature graphic + 5 ekran görüntüsü Console'a yüklendi
       *(dosyalar hazır ve depoda — §5; kalan iş yalnızca yükleme)*
 - [ ] Sürüm notu girildi (§4)
 - [ ] Odak ekranı `--profile` modda sürekli 60 fps (ROADMAP madde 8, cihaz)
 - [ ] İç test kanalında bir cihazda kurulup açıldı
-
-## 8. Sürüm notu — 1.0.0
-
-ASO §7'deki "İlk yayın" metni:
-
-> Merhaba! FocusSayaç yayında: sınav geri sayımı, pomodoro zamanlayıcı,
-> Başarı Meşalesi, rozetler ve haftalık istatistik. Eksik gördüğün sınavı
-> veya istediğin özelliği yazarsan bir sonraki sürüme ekliyoruz.
-
-Sonraki sürümlerde ASO §7'nin `[Yeni] / [İyileştirme] / [Düzeltme]` şablonu
-kullanılır.

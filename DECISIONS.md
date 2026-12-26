@@ -4390,3 +4390,19 @@ Ekran 02 kendi saniyesiyle güncelleniyor ama widget'a haber gitmiyordu.
 **Meşale widget'ı Dart listesinde yoktu:** seans bitince hemen değil, bir
 sonraki alarmda tazeleniyordu. Test artık listeyi manifestle karşılaştırıyor;
 sabit `hasLength(5)` eksiği doğru sayıyordu.
+
+## R15 — Kapalı test hazırlığı (26 Aralık 2026)
+
+**Mağaza görselleri gerçek telefondan.** Durum çubuğu ve widget karesindeki alt
+uygulama sırası zeminle kapatılıyor, uygulamanın kendi ekranına dokunulmuyor.
+Tasarım dili eskisiyle aynı (telefon çerçevesi, dilimlerden geçen kurdele).
+Tanıtım görseli de aynı betikten çıkıyor; `generate_feature_graphic.py`
+silindi, yoksa eski düzeni yeni dosyanın üstüne yazardı.
+
+**Gizlilik metni kodun yaptığını anlatıyor.** Eski metin onay ekranı vadediyordu,
+oysa R6'dan beri herkese yaş kısıtlı reklam ayarı uygulanıyor; "Verileri sıfırla"
+da sınavları ve ayarları silmiyor. `focussayac.app` hiç alınmamıştı; adres
+`yasinsgrc.github.io/odaq/gizlilik.html`.
+
+**Veri güvenliği listesi genişledi.** Eski not yalnızca konum ve reklam kimliğini
+sayıyordu; reklam SDK'sı etkileşim ve tanılama verisi de topluyor.
