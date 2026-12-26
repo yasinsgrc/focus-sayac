@@ -1668,6 +1668,11 @@ Karar: DECISIONS R15. Sürüm 1.0.0+2.
 - Yedi yeni ekran görüntüsü + tanıtım görseli, gerçek telefondan.
 - Mağaza metinleri Odaq adıyla: `docs/play/STORE_LISTING.md`.
 - Gizlilik sayfası ve uygulama içi özet gerçek davranışa göre düzeltildi.
+- Gizlilik sayfası yayında: `https://yasinsgrc.github.io/odaq/gizlilik.html`.
+- Console beyanları, içerik derecelendirmesi (3+) ve mağaza girişi kaydedildi;
+  mağaza görselleri yapay zeka etiketli. Ülke Türkiye, "test" listesi (25 kişi).
+- 26 Aralık: 1.0.0 (2) kapalı test için Google incelemesine gönderildi. Onaydan
+  sonra en az 12 kişi katılım bağlantısından kaydolup 14 gün kalmalı.
 
 ## Yayın öncesi son kontrol (SPEC §10 DoD)
 
